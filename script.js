@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 const mem={users:store.get('bb_users',[]),session:store.get('bb_session',null),cart:store.get('bb_cart',{}),freq:store.get('bb_freq',{})};
 const SUB_OFF=0.10;
 const unit=(p,sub)=>sub?Math.round(p.price*(1-SUB_OFF)*100)/100:p.price;
@@ -24,9 +24,9 @@ const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&q
 function bottle(t){const shapes={pump:'<rect x="14" y="28" width="22" height="48" rx="8" fill="#fff"/><rect x="21" y="12" width="8" height="18" fill="#ddd"/><rect x="21" y="10" width="18" height="5" rx="2" fill="#ccc"/>',jar:'<rect x="8" y="42" width="34" height="34" rx="8" fill="#fff"/><rect x="8" y="34" width="34" height="10" rx="3" fill="#ccc"/>',spray:'<rect x="14" y="30" width="22" height="46" rx="6" fill="#fff"/><rect x="19" y="14" width="12" height="18" rx="3" fill="#ddd"/>',tube:'<path d="M16 20h18l3 56H13z" fill="#fff"/><rect x="18" y="10" width="14" height="12" rx="2" fill="#bbb"/>'};return `<svg width="54" height="84" viewBox="0 0 50 84" aria-hidden="true">${shapes[t]||shapes.jar}</svg>`}
 
 /* Router */
-const routes=['home','about','products','contacts','login','signup','dashboard','checkout','account','track','subscriptions'];
+const routes=['home','about','products','contacts','login','signup','dashboard','checkout','account','track','subscriptions','faq','shipping','returns','notfound'];
 const siteRoutes=['home','about','products','contacts'];
-function route(){let r=location.hash.slice(1);if(!routes.includes(r))r='home';
+function route(){let r=location.hash.slice(1);if(!routes.includes(r))r=r?'notfound':'home';
  if(r==='dashboard'&&!mem.session){r='login';history.replaceState(null,'','#login');info('Please log in to open the dashboard.')}
  if(r==='account'&&!mem.session){afterLogin='account';r='login';history.replaceState(null,'','#login');info('Log in to see your account.')}
  if(r==='checkout'){
@@ -85,7 +85,7 @@ $('#logout').onclick=$('#alogout').onclick=doLogout;
 function renderProducts(){const q=$('#q').value.toLowerCase(),s=$('#sort').value,c=$('#cat').value;
  let l=products.filter(p=>(p.name+' '+p.category).toLowerCase().includes(q)&&(!c||p.category===c));
  if(s==='lo')l.sort((a,b)=>a.price-b.price);if(s==='hi')l.sort((a,b)=>b.price-a.price);if(s==='az')l.sort((a,b)=>a.name.localeCompare(b.name));
- $('#pgrid').innerHTML=l.length?l.map(cardHtml).join(''):'<p>No products match your search. Try a different word.</p>'}
+ $('#pgrid').innerHTML=l.length?l.map(cardHtml).join(''):'<div class="ocard oempty empty"><p>No products match your search.</p><button type="button" class="mini" data-clear>Show all products</button></div>'}
 const stockLabel=p=>p.stock<=0?'<span class="stock out">Out of stock</span>':p.stock<=5?`<span class="stock low">Only ${p.stock} left</span>`:`<span class="stock">${p.stock} in stock</span>`;
 const imgHtml=p=>p.img?`<img class="pimg" src="${p.img}" alt="${esc(p.name)}" loading="lazy" onerror="this.outerHTML=bottle('${p.t}')">`:bottle(p.t);
 const cardHtml=p=>`<div class="prod"><div class="pvw" data-view="${p.id}">${imgHtml(p)}</div><span class="tag">${esc(p.category||'')}</span><h3 class="pvt" data-view="${p.id}">${esc(p.name)}</h3><p class="desc">${esc(p.desc||'')}</p><div class="pr">${money(p.price)}${p.old>p.price?`<s>${money(p.old)}</s>`:''}</div>${stockLabel(p)}<button class="ghost" data-view="${p.id}" aria-label="View details for ${esc(p.name)}">View details</button><button data-add="${p.id}" ${p.stock<=0?'disabled':''}>${p.stock<=0?'Sold out':'Add to cart'}</button></div>`;
@@ -98,7 +98,7 @@ function saveCart(){store.set('bb_cart',mem.cart);renderCart()}
 const cartLines=()=>Object.entries(mem.cart).map(([k,q])=>{const id=parseInt(k,10),sub=k.endsWith('~s'),p=products.find(x=>x.id==id);return p?{k,id,p,sub,q,pr:unit(p,sub)}:null}).filter(Boolean);
 function renderCart(){let n=0,t=0;const rows=cartLines().map(l=>{n+=l.q;t+=l.q*l.pr;
  return `<div class="ci"><span>${esc(l.p.name)}${l.sub?' <em class="subtag">Subscribe &amp; save</em>':''}<br><small>${money(l.pr)}${l.sub?' · every '+(mem.freq[l.id]||30)+' days':''}</small></span><button data-dec="${l.k}" aria-label="Remove one">−</button><b>${l.q}</b><button data-inc="${l.k}" aria-label="Add one">+</button></div>`}).join('');
- $('#cc').textContent=n;$('#ctot').textContent=money(t);renderPromo(Math.round(t*100)/100);$('#cfree').textContent=n?freeMsg(Math.round(t*100)/100):'';$('#citems').innerHTML=rows||'<p>Your cart is empty. Add something from Products.</p>';
+ $('#cc').textContent=n;$('#ctot').textContent=money(t);renderPromo(Math.round(t*100)/100);$('#cfree').textContent=n?freeMsg(Math.round(t*100)/100):'';$('#citems').innerHTML=rows||'<div class="oempty"><p>Your cart is empty.</p><button type="button" class="mini" data-browse>Browse products</button></div>';
  if(location.hash==='#checkout'&&!placing){Object.keys(mem.cart).length?renderCheckout():route()}}
 /* Promo codes (demo: checked in the browser only) */
 const PROMOS={BLOOM10:{label:'10% off',off:s=>s*.10},SAVE5:{label:'$5 off orders of $30 or more',min:30,off:()=>5},FREESHIP:{label:'free Standard delivery',ship:true,off:()=>0}};
@@ -227,7 +227,7 @@ $('#xf').addEventListener('submit',e=>{e.preventDefault();
   subtotal:sub,deliveryFee:fee,discount:disc,promo:disc||PROMOS[promo]?.ship?promo:'',total:Math.round((sub-disc+fee)*100)/100,
   delivery:{method:SHIP[m].name,estimate:when,...(m==='pickup'?{pickupAt:PICKUP_LOCATION}:{address:{street:a.xs,city:a.xc,province:a.xv,postal:a.xz,country:'Philippines'}})},
   contact:{name:a.xn,phone:a.xp},payment:{method:PAY[pm],detail,demo:true}};
- const orders=store.get('bb_orders',[])||[];orders.unshift(order);store.set('bb_orders',orders.slice(0,50));
+ const orders=store.get('bb_orders',[])||[];orders.unshift(order);if(!store.set('bb_orders',orders.slice(0,50)))return info('Your order could not be saved, so it was not placed. Allow site data or free up browser storage, then try again.');
  placing=true;setPromo('');$('#pcode').value='';mem.cart={};saveCart();placing=false;e.target.reset();shipMode='standard';payMode='cod';applyMode();applyPay();fillCities();go('products');
 
  const pk=m==='pickup',n=order.items.reduce((t,i)=>t+i.qty,0),first=a.xn.split(' ')[0];
@@ -344,6 +344,11 @@ $('#addP').onclick=()=>show(`<h3>Add product</h3><input id="np" placeholder="Pro
  $('#nsave').onclick=()=>{const n=$('#np').value.trim(),pr=parseFloat($('#npr').value),st=parseInt($('#nst').value,10);
   if(!n||!(pr>0)||!(st>=0))return $('#nerr').textContent='Enter a name, a price above 0, and a stock quantity.';
   products.push({id:Date.now(),name:n,category:$('#ncat').value,desc:$('#nds').value.trim(),price:pr,old:pr,stock:st,t:['pump','jar','spray','tube'][products.length%4]});store.set('bb_products_v3',products);hide();renderDash();success('Product added')}});
+
+/* Empty-state buttons */
+document.addEventListener('click',e=>{
+ if(e.target.closest('[data-clear]')){$('#q').value=$('#cat').value=$('#sort').value='';renderProducts()}
+ if(e.target.closest('[data-browse]')){$('#drawer').classList.remove('on');go('products')}});
 
 /* Global clicks */
 document.addEventListener('click',e=>{const t=e.target.closest('[data-add],[data-inc],[data-dec],[data-go],[data-view]');if(!t)return;

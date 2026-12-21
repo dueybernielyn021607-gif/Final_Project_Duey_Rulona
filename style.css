@@ -1484,3 +1484,15 @@ h1 {
 .promo input { flex: 1; min-width: 0; border: 1px solid var(--ink); background: var(--field); color: var(--ink); border-radius: 18px; padding: 8px 14px; font: 14px system-ui,sans-serif; text-transform: uppercase; }
 .pnote { font: 600 13px system-ui,sans-serif; min-height: 18px; margin: 4px 6px 0; }
 .pnote.bad { color: #b3261e; }
+
+/* info pages and footer */
+.info { max-width: 720px; }
+.info h1 { margin-bottom: 16px; }
+.info summary { cursor: pointer; font-weight: 700; }
+.info a { color: inherit; }
+.info h3 { font-size: 20px; }
+.info .ocard p { margin: 8px 0 0; }
+.foot { display: flex; justify-content: center; gap: 24px; padding: 24px 18px; }
+.foot a { color: inherit; font-weight: 700; }
+.empty { grid-column: 1 / -1; }
+.info .ocard summary { display: list-item; font-size: 17px; }

@@ -161,6 +161,34 @@
   <div class="ahist"><h2>Subscriptions</h2><div id="asubs" aria-live="polite"></div><h2>Order history</h2><div id="aorders"></div></div>
  </div></section>
 
+<section class="view info" id="v-faq"><h1>FAQ</h1>
+  <details class="ocard"><summary>Do I need an account to order?</summary><p>Yes. You can browse and fill your cart without one, but you need to log in to check out.</p></details>
+  <details class="ocard"><summary>How do I track my order?</summary><p>Enter your order number on the <a href="#track">Track Order</a> page. You can also find it in My Account.</p></details>
+  <details class="ocard"><summary>How do I pause or cancel a subscription?</summary><p>Open <a href="#account">My Account</a> and use the buttons under Subscriptions.</p></details>
+  <details class="ocard"><summary>Where do I enter a promo code?</summary><p>Open your cart, type the code and press Apply. One code works per order.</p></details>
+  <details class="ocard"><summary>Will I be charged?</summary><p>No. This is a demo store, so no payment is taken and nothing is shipped.</p></details>
+</section>
+
+<section class="view info" id="v-shipping"><h1>Shipping</h1>
+ <p>We deliver within the Philippines. Delivery times are counted in business days.</p>
+ <div class="ocard"><h3>Standard, $3.00</h3><p>Arrives in 3 to 5 business days. Free on orders of $50 or more.</p></div>
+ <div class="ocard"><h3>Express, $8.00</h3><p>Arrives in 1 to 2 business days.</p></div>
+ <div class="ocard"><h3>Store pickup, free</h3><p>Ready in 1 business day.</p></div>
+</section>
+
+<section class="view info" id="v-returns"><h1>Returns</h1>
+ <p>You can return an item within 7 days of delivery.</p>
+ <div class="ocard"><h3>What we accept</h3><p>Unopened and unused items in their original packaging. Damaged or wrong items are accepted even if opened.</p></div>
+ <div class="ocard"><h3>How to return</h3><p>Send your order number and reason through the <a href="#contacts">contact form</a>, then wait for our instructions before sending anything.</p></div>
+ <div class="ocard"><h3>Refunds</h3><p>We refund to your original payment method once we have checked the item.</p></div>
+</section>
+
+<section class="view info" id="v-notfound"><h1>Page not found</h1>
+ <p>That link does not lead anywhere. Check the address, or go back to the store.</p>
+ <button type="button" class="cta" data-go="home">Go to home page</button></section>
+
+<footer class="foot"><a href="#faq">FAQ</a><a href="#shipping">Shipping</a><a href="#returns">Returns</a></footer>
+
 <aside class="drawer" id="drawer" aria-label="Cart"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Your cart</h2><button class="mini" id="closeCart">Close</button></div>
  <div id="citems" style="flex:1;overflow:auto"></div><div class="freehint" id="cfree"></div>
  <form class="promo" id="pform" novalidate><input id="pcode" placeholder="Promo code" aria-label="Promo code" autocomplete="off" autocapitalize="characters"><button class="mini" id="pbtn" type="submit">Apply</button></form><div class="pnote" id="pnote" role="status"></div>
