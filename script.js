@@ -3,17 +3,17 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v)
 const mem={users:store.get('bb_users',[]),session:store.get('bb_session',null),cart:store.get('bb_cart',{})};
 const CATEGORIES=['Cleanser','Skincare','Makeup','Lips'];
 const defaultProducts=[
- {id:1,name:'Face Wash',category:'Cleanser',desc:'Gentle daily foaming wash for all skin types.',price:10,old:12,stock:25,t:'pump'},
- {id:2,name:'Primer',category:'Makeup',desc:'Smooths skin and helps makeup last all day.',price:12,old:12,stock:18,t:'jar'},
- {id:3,name:'Setting Spray',category:'Makeup',desc:'Light mist that locks makeup in place.',price:13,old:13,stock:3,t:'spray'},
- {id:4,name:'Makeup Remover',category:'Cleanser',desc:'Removes makeup and sunscreen without stinging.',price:11,old:12,stock:30,t:'pump'},
- {id:5,name:'Skin Cleansing Solution',category:'Cleanser',desc:'Micellar solution that cleans and soothes.',price:18,old:20,stock:12,t:'tube'},
- {id:6,name:'Rose Lip Tint',category:'Lips',desc:'Sheer rosy color with a moisturizing finish.',price:15,old:15,stock:0,t:'tube'},
- {id:7,name:'Glow Compact',category:'Makeup',desc:'Pressed powder with a soft, glowing finish.',price:20,old:24,stock:9,t:'jar'},
- {id:8,name:'Night Repair Serum',category:'Skincare',desc:'Overnight serum for firmer, smoother skin.',price:26,old:30,stock:15,t:'spray'},
- {id:9,name:'Hydrating Moisturizer',category:'Skincare',desc:'Lightweight cream that keeps skin soft for 24 hours.',price:22,old:22,stock:20,t:'jar'},
- {id:10,name:'Velvet Lipstick',category:'Lips',desc:'Creamy color with a comfortable matte finish.',price:16,old:18,stock:6,t:'tube'}];
-let products=store.get('bb_products_v2',defaultProducts);
+ {id:1,name:'Face Wash',img:'images/face-wash.png',category:'Cleanser',desc:'Gentle daily foaming wash for all skin types.',price:10,old:12,stock:25,t:'pump'},
+ {id:2,name:'Primer',img:'images/primer.png',category:'Makeup',desc:'Smooths skin and helps makeup last all day.',price:12,old:12,stock:18,t:'jar'},
+ {id:3,name:'Setting Spray',img:'images/setting-spray.png',category:'Makeup',desc:'Light mist that locks makeup in place.',price:13,old:13,stock:3,t:'spray'},
+ {id:4,name:'Makeup Remover',img:'images/makeup-remover.png',category:'Cleanser',desc:'Removes makeup and sunscreen without stinging.',price:11,old:12,stock:30,t:'pump'},
+ {id:5,name:'Skin Cleansing Solution',img:'images/skin-cleansing-solution.png',category:'Cleanser',desc:'Micellar solution that cleans and soothes.',price:18,old:20,stock:12,t:'tube'},
+ {id:6,name:'Rose Lip Tint',img:'images/rose-lip-tint.png',category:'Lips',desc:'Sheer rosy color with a moisturizing finish.',price:15,old:15,stock:0,t:'tube'},
+ {id:7,name:'Glow Compact',img:'images/glow-compact.png',category:'Makeup',desc:'Pressed powder with a soft, glowing finish.',price:20,old:24,stock:9,t:'jar'},
+ {id:8,name:'Night Repair Serum',img:'images/night-repair-serum.png',category:'Skincare',desc:'Overnight serum for firmer, smoother skin.',price:26,old:30,stock:15,t:'spray'},
+ {id:9,name:'Hydrating Moisturizer',img:'images/hydrating-moisturizer.png',category:'Skincare',desc:'Lightweight cream that keeps skin soft for 24 hours.',price:22,old:22,stock:20,t:'jar'},
+ {id:10,name:'Velvet Lipstick',img:'images/velvet-lipstick.png',category:'Lips',desc:'Creamy color with a comfortable matte finish.',price:16,old:18,stock:6,t:'tube'}];
+let products=store.get('bb_products_v3',defaultProducts);
 const money=n=>'$'+n.toFixed(2);
 async function hash(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return btoa(s)}}
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -67,7 +67,7 @@ function renderProducts(){const q=$('#q').value.toLowerCase(),s=$('#sort').value
  if(s==='lo')l.sort((a,b)=>a.price-b.price);if(s==='hi')l.sort((a,b)=>b.price-a.price);if(s==='az')l.sort((a,b)=>a.name.localeCompare(b.name));
  $('#pgrid').innerHTML=l.length?l.map(cardHtml).join(''):'<p>No products match your search. Try a different word.</p>'}
 const stockLabel=p=>p.stock<=0?'<span class="stock out">Out of stock</span>':p.stock<=5?`<span class="stock low">Only ${p.stock} left</span>`:`<span class="stock">${p.stock} in stock</span>`;
-const cardHtml=p=>`<div class="prod">${bottle(p.t)}<span class="tag">${esc(p.category||'')}</span><h3>${esc(p.name)}</h3><p class="desc">${esc(p.desc||'')}</p><div class="pr">${money(p.price)}${p.old>p.price?`<s>${money(p.old)}</s>`:''}</div>${stockLabel(p)}<button data-add="${p.id}" ${p.stock<=0?'disabled':''}>${p.stock<=0?'Sold out':'Add to cart'}</button></div>`;
+const cardHtml=p=>`<div class="prod">${p.img?`<img class="pimg" src="${p.img}" alt="${esc(p.name)}" loading="lazy" onerror="this.outerHTML=bottle('${p.t}')">`:bottle(p.t)}<span class="tag">${esc(p.category||'')}</span><h3>${esc(p.name)}</h3><p class="desc">${esc(p.desc||'')}</p><div class="pr">${money(p.price)}${p.old>p.price?`<s>${money(p.old)}</s>`:''}</div>${stockLabel(p)}<button data-add="${p.id}" ${p.stock<=0?'disabled':''}>${p.stock<=0?'Sold out':'Add to cart'}</button></div>`;
 function addCart(id){const p=products.find(x=>x.id==id);if(!p||p.stock<=0)return info('Sorry, this product is out of stock.');
  if((mem.cart[id]||0)>=p.stock)return info('Only '+p.stock+' of this product available.');
  mem.cart[id]=(mem.cart[id]||0)+1;saveCart()}
@@ -95,7 +95,7 @@ $('#dtheme').onclick=()=>{const r=document.documentElement,dark=r.dataset.theme?
 $('#addP').onclick=()=>show(`<h3>Add product</h3><input id="np" placeholder="Product name"><input id="npr" type="number" min="0" step="0.01" placeholder="Price"><input id="nst" type="number" min="0" step="1" placeholder="Stock quantity"><select id="ncat" style="width:100%;padding:8px;border-radius:16px;margin:8px 0">${CATEGORIES.map(c=>`<option>${c}</option>`).join("")}</select><input id="nds" placeholder="Short description"><div class="err" id="nerr" style="color:#b3261e;font:13px system-ui"></div><button class="ok" id="nsave">Save</button>`,()=>{
  $('#nsave').onclick=()=>{const n=$('#np').value.trim(),pr=parseFloat($('#npr').value),st=parseInt($('#nst').value,10);
   if(!n||!(pr>0)||!(st>=0))return $('#nerr').textContent='Enter a name, a price above 0, and a stock quantity.';
-  products.push({id:Date.now(),name:n,category:$('#ncat').value,desc:$('#nds').value.trim(),price:pr,old:pr,stock:st,t:['pump','jar','spray','tube'][products.length%4]});store.set('bb_products_v2',products);hide();renderDash();success('Product added')}});
+  products.push({id:Date.now(),name:n,category:$('#ncat').value,desc:$('#nds').value.trim(),price:pr,old:pr,stock:st,t:['pump','jar','spray','tube'][products.length%4]});store.set('bb_products_v3',products);hide();renderDash();success('Product added')}});
 
 /* Global clicks */
 document.addEventListener('click',e=>{const t=e.target.closest('[data-add],[data-inc],[data-dec],[data-go]');if(!t)return;
