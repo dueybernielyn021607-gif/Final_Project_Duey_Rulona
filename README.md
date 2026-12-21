@@ -12,8 +12,10 @@ Blossom Beauty is a responsive cosmetics storefront built with HTML, CSS and van
 - Shopping cart with Subscribe & save and promo codes
 - Checkout with delivery options, Philippine address suggestions and demo payment
 - Order tracking and order history
+- Favorites and product reviews, with admin controls to show, hide or delete reviews
 - Subscription plans (every 2 weeks or monthly) with pause, resume, skip and cancel
-- Dashboard with sales stats, adding products and order status updates
+- Dashboard with sales stats
+- Admin page for order status, delivery fees, discounts, promo codes, prices and stock
 - FAQ, Shipping, Returns and "Page not found" pages
 - Error messages, empty states, and light and dark themes
 
@@ -37,8 +39,8 @@ Then open http://localhost:8000.
 1. Sign up, then log in.
 2. Add products to the cart and try `BLOOM10`, `SAVE5` or `FREESHIP`.
 3. Check out, then copy the order number into Track Order.
-4. Change the order's status from the Dashboard.
+4. Log in as `admin` to change the order's status.
 
 ## Limitations
 
-This is a front-end demo. Accounts, carts, orders and subscriptions are saved in your browser (`localStorage`), payments are not real, and any signed-in user can open the Dashboard.
+This is a front-end demo. Accounts, carts, orders and subscriptions are saved in your browser (`localStorage`), payments are not real, and the admin login is checked only in the browser, so it is not real security.

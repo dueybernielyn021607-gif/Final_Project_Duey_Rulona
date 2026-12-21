@@ -58,6 +58,8 @@
 
 <section class="sec" id="contacts"><h1>Contacts</h1>
  <form class="card" id="cform" novalidate style="margin-left:0"><input id="cn" placeholder="Your name"><input id="ce" placeholder="Email"><input id="cm" placeholder="Message"><div class="err" id="cerr"></div><button class="go" type="submit">Send message</button></form></section>
+
+<section class="sec" id="reviews"><h1>Customer reviews</h1><div id="rlist" class="rlist"></div></section>
 </main>
 
 <section class="view" id="v-login">
@@ -154,6 +156,7 @@
   <h1>Admin</h1>
   <div class="apanel"><h2>Orders</h2><div class="otable"><table><thead><tr><th>Order</th><th>Customer</th><th>Placed</th><th>Total</th><th>Status</th></tr></thead><tbody id="aord"></tbody></table></div></div>
   <div class="apanel"><h2>Subscribers</h2><div class="otable"><table><thead><tr><th>Customer</th><th>Plan</th><th>Frequency</th><th>Status</th><th>Next delivery</th></tr></thead><tbody id="asubrows"></tbody></table></div></div>
+  <div class="apanel"><h2>Reviews</h2><div id="arevs"></div></div>
   <form id="setf" novalidate>
    <div class="apanel"><h2>Promo codes</h2><div class="pcards" id="s-promos"></div></div>
    <div class="apanel"><h2>Delivery and cart settings</h2><div class="setg"><label>Standard fee ($)<input id="s-std" type="number" min="0" step="0.01"></label><label>Express fee ($)<input id="s-exp" type="number" min="0" step="0.01"></label><label>Free Standard delivery from ($)<input id="s-free" type="number" min="0" step="0.01"></label><label>Subscribe &amp; save discount (%)<input id="s-sub" type="number" min="0" max="90" step="1"></label></div></div>
@@ -168,7 +171,7 @@
    <dl class="cdet"><dt>Name</dt><dd id="an"></dd><dt>Email</dt><dd id="ae"></dd><dt>Orders</dt><dd id="ac"></dd></dl>
    <div id="asaved"></div>
    <button class="go" type="button" id="alogout">Log out</button></aside>
-  <div class="ahist"><h2>Subscriptions</h2><div id="asubs" aria-live="polite"></div><h2>Order history</h2><div id="aorders"></div></div>
+  <div class="ahist"><h2>Favorites</h2><div id="afavs" aria-live="polite"></div><h2>Subscriptions</h2><div id="asubs" aria-live="polite"></div><h2>Order history</h2><div id="aorders"></div></div>
  </div></section>
 
 <section class="view info" id="v-faq"><h1>FAQ</h1>

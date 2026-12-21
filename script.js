@@ -41,10 +41,10 @@ function route(){let r=location.hash.slice(1);if(!routes.includes(r))r=r?'notfou
  const site=siteRoutes.includes(r);
  $$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+r||(site&&v.id==='v-site')));
  $$('#nav a').forEach(a=>a.classList.toggle('on',(site||r==='track'||r==='subscriptions')&&a.getAttribute('href')==='#'+r));
- renderAuth();if(site)renderProducts();if(r==='dashboard')renderDash();
+ renderAuth();if(site){renderProducts();renderReviews()}if(r==='dashboard')renderDash();
  if(r==='checkout'){renderCheckout();prefillCheckout()}
  if(r==='account')renderAccount();
- if(r==='admin')renderAdmin();
+ if(r==='admin'){renderAdmin();renderAdminReviews()}
  if(r==='track')renderTrack();
  if(r==='subscriptions')renderSubs();
  const target=site&&document.getElementById(r);if(target)target.scrollIntoView({block:'start'});else window.scrollTo(0,0)}
@@ -99,7 +99,7 @@ function renderProducts(){const q=$('#q').value.toLowerCase(),s=$('#sort').value
  $('#pgrid').innerHTML=l.length?l.map(cardHtml).join(''):'<div class="ocard oempty empty"><p>No products match your search.</p><button type="button" class="mini" data-clear>Show all products</button></div>'}
 const stockLabel=p=>p.stock<=0?'<span class="stock out">Out of stock</span>':p.stock<=5?`<span class="stock low">Only ${p.stock} left</span>`:`<span class="stock">${p.stock} in stock</span>`;
 const imgHtml=p=>p.img?`<img class="pimg" src="${p.img}" alt="${esc(p.name)}" loading="lazy" onerror="this.outerHTML=bottle('${p.t}')">`:bottle(p.t);
-const cardHtml=p=>`<div class="prod"><div class="pvw" data-view="${p.id}">${imgHtml(p)}</div><span class="tag">${esc(p.category||'')}</span><h3 class="pvt" data-view="${p.id}">${esc(p.name)}</h3><p class="desc">${esc(p.desc||'')}</p><div class="pr">${money(p.price)}${p.old>p.price?`<s>${money(p.old)}</s>`:''}</div>${stockLabel(p)}<button class="ghost" data-view="${p.id}" aria-label="View details for ${esc(p.name)}">View details</button><button data-add="${p.id}" ${p.stock<=0?'disabled':''}>${p.stock<=0?'Sold out':'Add to cart'}</button></div>`;
+const cardHtml=p=>`<div class="prod"><button type="button" class="fav" data-fav="${p.id}" aria-pressed="${isFav(p.id)}" aria-label="Favorite ${esc(p.name)}">♥</button><div class="pvw" data-view="${p.id}">${imgHtml(p)}</div><span class="tag">${esc(p.category||'')}</span><h3 class="pvt" data-view="${p.id}">${esc(p.name)}</h3><p class="desc">${esc(p.desc||'')}</p><div class="pr">${money(p.price)}${p.old>p.price?`<s>${money(p.old)}</s>`:''}</div>${stockLabel(p)}<button class="ghost" data-view="${p.id}" aria-label="View details for ${esc(p.name)}">View details</button><button data-add="${p.id}" ${p.stock<=0?'disabled':''}>${p.stock<=0?'Sold out':'Add to cart'}</button></div>`;
 function tryAdd(key){if(mem.session?.admin)return'The admin account has no cart.';
  const id=parseInt(key,10),p=products.find(x=>x.id==id);
  if(!p||p.stock<=0)return'Sorry, this product is out of stock.';
@@ -262,7 +262,7 @@ const getOrders=()=>{const o=store.get('bb_orders',[]);return Array.isArray(o)?o
 const fmtDT=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleString('en-PH',{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})};
 const num=x=>+x||0;
 function orderHtml(o,open){const d=o.delivery||{},ad=d.address,p=o.payment||{},c=o.contact||{};
- const items=(o.items||[]).map(i=>`<li><span>${num(i.qty)} × ${esc(String(i.name||''))}${i.subscribe?` <em class="subtag">Subscribe &amp; save</em> <small>every ${num(i.everyDays)||30} days</small>`:''}</span><b>${money(num(i.qty)*num(i.price))}</b></li>`).join('');
+ const items=(o.items||[]).map(i=>`<li><span>${num(i.qty)} × ${esc(String(i.name||''))}${i.subscribe?` <em class="subtag">Subscribe &amp; save</em> <small>every ${num(i.everyDays)||30} days</small>`:''} ${reviewBtn(o,i)}</span><b>${money(num(i.qty)*num(i.price))}</b></li>`).join('');
  const where=ad?`${esc(String(ad.street||''))}, ${esc(String(ad.city||''))}, ${esc(String(ad.province||''))} ${esc(String(ad.postal||''))}, ${esc(String(ad.country||'Philippines'))}`:esc(String(d.pickupAt||''));
  return `<details class="ocard"${open?' open':''}><summary><span class="oref">${esc(String(o.ref||''))}</span><span class="odate">${esc(fmtDT(o.placedAt))}</span><span class="otot">${money(num(o.total))}</span><em class="ost">${esc(orderStatus(o))}</em></summary>
   <ul class="oitems">${items}</ul>
@@ -275,7 +275,7 @@ function orderHtml(o,open){const d=o.delivery||{},ad=d.address,p=o.payment||{},c
    <dt>Payment</dt><dd>${esc(String(p.method||''))}${p.detail?' ('+esc(String(p.detail))+')':''}${p.demo?' · Demo payment':''}</dd>
    <dt>Contact</dt><dd>${esc(String(c.name||''))}, ${esc(String(c.phone||''))}</dd></dl><button type="button" class="mini" data-track="${esc(String(o.ref||''))}">Track order</button></details>`}
 function renderAccount(){if(!mem.session)return;
- renderAccountSubs();
+ renderAccountSubs();renderFavs();
  const mine=getOrders().filter(o=>o&&o.customer===mem.session.email);
  $('#an').textContent=mem.session.name;$('#ae').textContent=mem.session.email;$('#ac').textContent=mine.length;
  const a=store.get('bb_addr',{})||{};
@@ -359,6 +359,47 @@ $('#setf').addEventListener('submit',e=>{e.preventDefault();if(!mem.session?.adm
  products.forEach(p=>{const price=n($(`[data-price="${p.id}"]`));if(price!==p.price)p.old=Math.max(price,p.old);p.price=price;p.stock=n($(`[data-stock="${p.id}"]`))});
  if(!store.set('bb_settings',s)||!store.set('bb_products_v3',products))return er.textContent='Could not save. Allow site data and try again.';
  er.textContent='';success('Changes saved',()=>location.reload())});
+
+/* Favorites, kept per customer */
+const allFavs=()=>store.get('bb_favs',{})||{};
+function myFavs(){return mem.session?allFavs()[mem.session.email]||[]:[]}
+function isFav(id){return myFavs().includes(id)}
+function renderFavs(){const list=myFavs().map(id=>products.find(p=>p.id===id)).filter(Boolean);
+ $('#afavs').innerHTML=list.length?list.map(p=>`<div class="ocard msub"><span><b>${esc(p.name)}</b>, ${money(p.price)}</span><span class="sacts">${p.stock>0?`<button type="button" class="mini" data-add="${p.id}">Add to cart</button>`:'<small>Out of stock</small>'}<button type="button" class="mini" data-fav="${p.id}">Remove</button></span></div>`).join(''):'<div class="ocard"><p>No favorites yet. Tap the heart on a product to save it.</p><button type="button" class="mini" data-go="products">Browse products</button></div>'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fav]');if(!b)return;
+ if(!mem.session)return info('Log in to save favorites.');
+ const id=+b.dataset.fav,all=allFavs(),mine=myFavs();
+ all[mem.session.email]=mine.includes(id)?mine.filter(x=>x!==id):[...mine,id];
+ if(!store.set('bb_favs',all))return info('Your favorite could not be saved.');
+ $$(`.fav[data-fav="${id}"]`).forEach(f=>f.setAttribute('aria-pressed',isFav(id)));
+ if(location.hash==='#account')renderFavs()});
+
+/* Reviews: shown to everyone using this browser, managed by the admin */
+const SAMPLE_REVIEWS=[
+ {id:'s1',name:'Andrea',product:'Face Wash',rating:5,text:'Gentle and leaves my skin soft.',shown:true,sample:true},
+ {id:'s2',name:'Camille',product:'Velvet Lipstick',rating:4,text:'Lovely color and comfortable to wear.',shown:true,sample:true},
+ {id:'s3',name:'Joy',product:'Night Repair Serum',rating:5,text:'My skin feels smoother in the morning.',shown:true,sample:true}];
+const getReviews=()=>{const r=store.get('bb_reviews',null);return Array.isArray(r)?r:SAMPLE_REVIEWS.map(x=>({...x}))};
+const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
+const revHead=r=>`<span class="rstars" aria-label="${num(r.rating)} out of 5 stars">${stars(Math.min(5,Math.max(1,num(r.rating))))}</span> <b>${esc(String(r.name))}</b> on ${esc(String(r.product))}${r.sample?' <em class="subtag">Sample</em>':''}`;
+function renderReviews(){const l=getReviews().filter(r=>r.shown);
+ $('#rlist').innerHTML=l.length?l.map(r=>`<div class="ocard">${revHead(r)}<p>${esc(String(r.text))}</p></div>`).join(''):'<p>No reviews yet. Order something and be the first to review it.</p>'}
+const reviewed=(ref,pid)=>getReviews().some(r=>r.ref===ref&&r.pid===pid&&r.email===mem.session?.email);
+function reviewBtn(o,i){return reviewed(o.ref,i.id)?'<small>Reviewed</small>':`<button type="button" class="mini" data-review="${num(i.id)}" data-ref="${esc(String(o.ref))}">Write a review</button>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-review]');if(!b||!mem.session)return;
+ const ref=b.dataset.ref,pid=+b.dataset.review,o=getOrders().find(x=>x&&x.ref===ref&&x.customer===mem.session.email),item=o&&o.items.find(i=>i.id===pid);if(!item)return;
+ show(`<h3>Review ${esc(item.name)}</h3><select id="rrate" aria-label="Rating">${[5,4,3,2,1].map(n=>`<option value="${n}">${stars(n)} (${n})</option>`).join('')}</select><textarea id="rtext" rows="4" maxlength="300" placeholder="What did you think?" aria-label="Your review" autofocus></textarea><div id="rerr" role="alert"></div><button class="ok" id="rsave">Post review</button><button class="lnk" id="rcancel">Cancel</button>`,()=>{
+  $('#rcancel').onclick=hide;
+  $('#rsave').onclick=()=>{const text=$('#rtext').value.trim();if(text.length<3)return $('#rerr').textContent='Write a few words about the product.';
+   if(reviewed(ref,pid))return hide();
+   const list=getReviews();list.push({id:'r'+Date.now(),email:mem.session.email,name:mem.session.name.split(' ')[0],product:item.name,pid,ref,rating:+$('#rrate').value,text,shown:true});
+   if(!store.set('bb_reviews',list))return $('#rerr').textContent='Your review could not be saved.';
+   renderAccount();success('Review posted')}},'conf')});
+function renderAdminReviews(){const l=getReviews();
+ $('#arevs').innerHTML=l.length?l.map(r=>`<div class="pcard arev"><span>${revHead(r)}</span><span>${esc(String(r.text))}</span><span class="sacts"><label><input type="checkbox" data-show="${esc(r.id)}" ${r.shown?'checked':''}> Show on site</label><button type="button" class="mini" data-del="${esc(r.id)}">Delete</button></span></div>`).join(''):'<p>No reviews yet.</p>'}
+$('#arevs').addEventListener('change',e=>{if(!mem.session?.admin)return;const l=getReviews(),r=l.find(x=>x.id===e.target.dataset.show);if(r){r.shown=e.target.checked;store.set('bb_reviews',l)}});
+$('#arevs').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b||!mem.session?.admin)return;
+ show('<h3>Delete this review?</h3><button class="ok" id="dyes">Delete</button><button class="lnk" id="dno">Keep it</button>',()=>{$('#dno').onclick=hide;$('#dyes').onclick=()=>{store.set('bb_reviews',getReviews().filter(r=>r.id!==b.dataset.del));hide();renderAdminReviews()}})});
 
 /* Dashboard */
 const data={7:{products:[14210,'+48'],orders:[9820,'+71'],views:[33140,'+312'],cust:'48k',f:'3K+'},30:{products:[60455,'+203'],orders:[43965,'+302'],views:[148455,'+1,265'],cust:'105k',f:'15K+'},90:{products:[171200,'+640'],orders:[120380,'+910'],views:[402900,'+3,980'],cust:'260k',f:'41K+'}};

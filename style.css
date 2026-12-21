@@ -1532,3 +1532,15 @@ h1 {
   :root:not([data-theme="light"]) .prod .stock.low { color: #ffe0a3; }
   :root:not([data-theme="light"]) .prod .stock.out, :root:not([data-theme="light"]) .prod s { color: #ffd0cc; }
 }
+
+/* favorites and reviews */
+.prod { position: relative; }
+.prod button.fav { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; padding: 0; border-radius: 50%; background: #fff; color: #bbb; font-size: 19px; z-index: 1; }
+.prod button.fav[aria-pressed="true"] { color: #d41f4f; }
+.is-admin [data-fav] { display: none !important; }
+.rlist { display: grid; grid-template-columns: repeat(auto-fit,minmax(240px,1fr)); gap: 12px; }
+.rstars { color: #d99a2b; letter-spacing: 2px; }
+.ocard .mini { background: var(--dark); color: #fff; }
+.mbox select, .mbox textarea { display: block; width: 100%; margin: 8px 0; padding: 10px; border-radius: 14px; border: 1px solid var(--ink); background: var(--field); color: var(--ink); font: 15px system-ui,sans-serif; }
+.arev { margin-bottom: 10px; }
+.arev .sacts { align-items: center; justify-content: space-between; }
