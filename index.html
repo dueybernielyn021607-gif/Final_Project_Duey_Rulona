@@ -95,9 +95,16 @@
 <section class="view" id="v-checkout">
  <h1>Checkout</h1>
  <div class="xgrid">
-  <form class="card xcard" id="xf" novalidate><h2>Delivery address</h2>
+  <form class="card xcard" id="xf" novalidate><h2 id="xh">Delivery details</h2>
+   <fieldset class="ship" id="xship"><legend>Delivery method</legend>
+    <label class="opt"><input type="radio" name="xm" value="standard" checked><span class="ot"><b>Standard</b><small id="eta-standard"></small></span><em id="fee-standard"></em></label>
+    <label class="opt"><input type="radio" name="xm" value="express"><span class="ot"><b>Express</b><small id="eta-express"></small></span><em id="fee-express"></em></label>
+    <label class="opt"><input type="radio" name="xm" value="pickup"><span class="ot"><b>Store pickup</b><small id="eta-pickup"></small></span><em id="fee-pickup"></em></label>
+   </fieldset>
+   <p class="freehint" id="xfree"></p>
    <div class="fld"><label for="xn">Full name</label><input id="xn" autocomplete="name" aria-describedby="xn-e"><div class="err" id="xn-e"></div></div>
    <div class="fld"><label for="xp">Mobile number</label><input id="xp" type="tel" inputmode="tel" autocomplete="tel" placeholder="0917 123 4567" aria-describedby="xp-e"><div class="err" id="xp-e"></div></div>
+   <div id="xaddr">
    <div class="fld"><label for="xk">Country</label><input id="xk" value="Philippines" readonly aria-readonly="true"><div class="err"></div></div>
    <div class="xrow">
     <div class="fld"><label for="xv">Province</label><input id="xv" list="plist" autocomplete="off" placeholder="Select or type a province" aria-describedby="xv-e"><div class="err" id="xv-e"></div></div>
@@ -105,13 +112,15 @@
    </div>
    <div class="fld"><label for="xs">Street address</label><input id="xs" autocomplete="address-line1" placeholder="House/unit no., street, barangay" aria-describedby="xs-e"><div class="err" id="xs-e"></div></div>
    <div class="fld"><label for="xz">Postal code</label><input id="xz" inputmode="numeric" maxlength="4" autocomplete="postal-code" aria-describedby="xz-e"><div class="err" id="xz-e"></div></div>
+   </div>
    <datalist id="plist"></datalist><datalist id="clist"></datalist>
    <button class="go" type="submit">Place order</button><small><a href="#products">← Back to products</a></small></form>
   <aside class="card xsumcard" aria-label="Order summary"><h2>Order summary</h2><div id="xsum"></div><button type="button" class="lnk" id="xedit">Edit cart</button></aside>
  </div></section>
 
 <aside class="drawer" id="drawer" aria-label="Cart"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Your cart</h2><button class="mini" id="closeCart">Close</button></div>
- <div id="citems" style="flex:1;overflow:auto"></div><div style="font:800 20px 'Playfair Display',serif;margin:10px 0">Total: <span id="ctot">$0.00</span></div><button class="cta" style="width:100%;margin:0;font-size:20px" id="checkout">Checkout</button></aside>
+ <div id="citems" style="flex:1;overflow:auto"></div><div class="freehint" id="cfree"></div>
+ <div style="font:800 20px 'Playfair Display',serif;margin:10px 0">Subtotal: <span id="ctot">$0.00</span></div><button class="cta" style="width:100%;margin:0;font-size:20px" id="checkout">Checkout</button></aside>
 
 <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
 

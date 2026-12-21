@@ -1124,3 +1124,79 @@ h1 {
   opacity: .7;
   cursor: not-allowed;
 }
+
+/* delivery options */
+.ship {
+  border: 0;
+  padding: 0;
+  margin: 0 0 6px;
+  min-width: 0;
+}
+.ship legend {
+  font: 600 14px system-ui,sans-serif;
+  margin: 0 0 6px 6px;
+  padding: 0;
+}
+.opt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--ink);
+  border-radius: 16px;
+  padding: 10px 14px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  background: var(--field);
+}
+.opt:has(input:checked) {
+  border: 2px solid var(--brown);
+  padding: 9px 13px;
+}
+.xcard .opt input {
+  width: auto;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--brown);
+}
+.ot {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.ot b {
+  font: 600 15px system-ui,sans-serif;
+}
+.ot small {
+  font: 12px system-ui,sans-serif;
+}
+.opt em {
+  font: 700 14px system-ui,sans-serif;
+  font-style: normal;
+}
+.freehint {
+  font: 600 13px system-ui,sans-serif;
+  color: #0a5c2b;
+  margin: 0 6px 12px;
+}
+.xeta {
+  font: 14px system-ui,sans-serif;
+  margin: 10px 0 0;
+  text-align: center;
+}
+@media (prefers-color-scheme:dark) {
+  :root:not([data-theme="light"]) .freehint,
+  :root:not([data-theme="light"]) .xl.xsave {
+    color: #7fd6a0;
+  }
+}
+:root[data-theme="dark"] .freehint,
+:root[data-theme="dark"] .xl.xsave {
+  color: #7fd6a0;
+}
+.xcard .ot small,
+.xsumcard small {
+  display: block;
+  text-align: left;
+  margin: 0;
+  font: 12px system-ui,sans-serif;
+}

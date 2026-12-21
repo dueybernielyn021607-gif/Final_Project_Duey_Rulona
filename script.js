@@ -93,7 +93,7 @@ function saveCart(){store.set('bb_cart',mem.cart);renderCart()}
 const cartLines=()=>Object.entries(mem.cart).map(([k,q])=>{const id=parseInt(k,10),sub=k.endsWith('~s'),p=products.find(x=>x.id==id);return p?{k,id,p,sub,q,pr:unit(p,sub)}:null}).filter(Boolean);
 function renderCart(){let n=0,t=0;const rows=cartLines().map(l=>{n+=l.q;t+=l.q*l.pr;
  return `<div class="ci"><span>${esc(l.p.name)}${l.sub?' <em class="subtag">Subscribe &amp; save</em>':''}<br><small>${money(l.pr)}${l.sub?' · every '+(mem.freq[l.id]||30)+' days':''}</small></span><button data-dec="${l.k}" aria-label="Remove one">−</button><b>${l.q}</b><button data-inc="${l.k}" aria-label="Add one">+</button></div>`}).join('');
- $('#cc').textContent=n;$('#ctot').textContent=money(t);$('#citems').innerHTML=rows||'<p>Your cart is empty. Add something from Products.</p>';
+ $('#cc').textContent=n;$('#ctot').textContent=money(t);$('#cfree').textContent=n?freeMsg(Math.round(t*100)/100):'';$('#citems').innerHTML=rows||'<p>Your cart is empty. Add something from Products.</p>';
  if(location.hash==='#checkout'&&!placing){Object.keys(mem.cart).length?renderCheckout():route()}}
 /* Product details */
 function openDetails(id){const p=products.find(x=>x.id==id);if(!p)return;
@@ -123,6 +123,23 @@ $('#cat').innerHTML='<option value="">All categories</option>'+CATEGORIES.map(c=
 $('#q').oninput=$('#sort').onchange=$('#cat').onchange=renderProducts;
 
 /* Checkout */
+/* Delivery options */
+const FREE_OVER=50;                       /* Standard delivery is free for orders of this subtotal or more */
+const PICKUP_LOCATION='Blossom Beauty store'; /* put your store address here */
+const SHIP={standard:{name:'Standard',fee:3,days:[3,5]},express:{name:'Express',fee:8,days:[1,2]},pickup:{name:'Store pickup',fee:0,days:[1,1]}};
+const HOLIDAYS=['1-1','4-9','5-1','6-12','11-30','12-25','12-30']; /* fixed-date PH regular holidays (month-day) */
+let shipMode='standard';
+function addBizDays(n){const d=new Date();let k=0;while(k<n){d.setDate(d.getDate()+1);const w=d.getDay();if(w!==0&&w!==6&&!HOLIDAYS.includes((d.getMonth()+1)+'-'+d.getDate()))k++}return d}
+const fmtD=d=>d.toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric'});
+function etaRange(m){const [a,b]=SHIP[m].days,x=fmtD(addBizDays(a)),y=fmtD(addBizDays(b));return x===y?x:x+' – '+y}
+const etaText=m=>(m==='pickup'?'Ready for pickup ':'Estimated delivery ')+etaRange(m);
+const subtotal=()=>Math.round(cartLines().reduce((t,l)=>t+l.q*l.pr,0)*100)/100;
+const feeFor=(m,sub)=>m==='pickup'||(m==='standard'&&sub>=FREE_OVER)?0:SHIP[m].fee;
+const freeMsg=sub=>sub>=FREE_OVER?'Free Standard delivery unlocked!':'Add '+money(FREE_OVER-sub)+' more for free Standard delivery.';
+function applyMode(){const p=shipMode==='pickup';$('#xaddr').hidden=p;$('#xh').textContent=p?'Contact details':'Delivery details'}
+const activeFields=()=>shipMode==='pickup'?X.filter(f=>f.id==='xn'||f.id==='xp'):X;
+$('#xship').addEventListener('change',e=>{if(e.target.name==='xm'){shipMode=e.target.value;renderCheckout()}});
+
 /* Philippine address combo boxes */
 const PH_PROVS=Object.keys(PH).sort((a,b)=>a.localeCompare(b));
 const PH_ALIAS={'ncr':'Metro Manila','national capital region':'Metro Manila'};
@@ -144,19 +161,29 @@ const X=[
 function checkField(f){const el=$('#'+f.id),m=f.test(el.value.trim());$('#'+f.id+'-e').textContent=m;el.setAttribute('aria-invalid',m?'true':'false');return m}
 X.forEach(f=>{$('#'+f.id).addEventListener('blur',()=>{if($('#'+f.id).value||$('#'+f.id+'-e').textContent)checkField(f)});$('#'+f.id).addEventListener('input',()=>{if($('#'+f.id).getAttribute('aria-invalid')==='true')checkField(f)})});
 function prefillCheckout(){const a=store.get('bb_addr',{})||{};X.forEach(f=>{const el=$('#'+f.id);if(!el.value)el.value=a[f.id]||(f.id==='xn'&&mem.session?mem.session.name:'')});fillCities()}
-function renderCheckout(){let t=0,save=0;
- const rows=cartLines().map(l=>{t+=l.q*l.pr;if(l.sub)save+=l.q*(l.p.price-l.pr);
+function renderCheckout(){let save=0;
+ $$('input[name=xm]').forEach(r=>r.checked=r.value===shipMode);
+ const sub=subtotal(),fee=feeFor(shipMode,sub);
+ const rows=cartLines().map(l=>{if(l.sub)save+=l.q*(l.p.price-l.pr);
   return `<div class="xl"><span>${esc(l.p.name)} × ${l.q}${l.sub?` <em class="subtag">Subscribe &amp; save</em><br><small>every ${mem.freq[l.id]||30} days</small>`:''}</span><b>${money(l.q*l.pr)}</b></div>`}).join('');
- $('#xsum').innerHTML=rows+(save>0.001?`<div class="xl xsave"><span>You save</span><b>${money(save)}</b></div>`:'')+`<div class="xtot"><span>Total</span><b>${money(t)}</b></div>`}
+ $('#xsum').innerHTML=rows+`<div class="xl"><span>Subtotal</span><b>${money(sub)}</b></div>`
+  +`<div class="xl"><span>${SHIP[shipMode].name}</span><b>${fee?money(fee):'Free'}</b></div>`
+  +(save>0.001?`<div class="xl xsave"><span>You save</span><b>${money(save)}</b></div>`:'')
+  +`<div class="xtot"><span>Total</span><b>${money(sub+fee)}</b></div><p class="xeta">${esc(etaText(shipMode))}</p>`;
+ Object.keys(SHIP).forEach(m=>{const f=feeFor(m,sub);$('#fee-'+m).textContent=f?money(f):'Free';$('#eta-'+m).textContent=(m==='pickup'?'Ready ':'Arrives ')+etaRange(m)});
+ $('#xfree').textContent=freeMsg(sub);applyMode()}
 $('#xedit').onclick=()=>$('#drawer').classList.add('on');
 $('#xf').addEventListener('submit',e=>{e.preventDefault();
+ const m=shipMode,fields=activeFields();
  const pv0=phProv($('#xv').value);if(pv0)$('#xv').value=pv0;
- const bad=X.filter(checkField);if(bad.length)return $('#'+bad[0].id).focus();
+ const bad=fields.filter(checkField);if(bad.length)return $('#'+bad[0].id).focus();
  if(!Object.keys(mem.cart).length)return info('Your cart is empty.');
- const a=Object.fromEntries(X.map(f=>[f.id,$('#'+f.id).value.trim()]));store.set('bb_addr',a);
- const ref='BB-'+Date.now().toString(36).toUpperCase();
- placing=true;mem.cart={};saveCart();placing=false;e.target.reset();fillCities();go('products');
- show(`<h3>Order placed successfully</h3><p>Order ${ref}<br>Delivering to ${esc(a.xn)}, ${esc(a.xs)}, ${esc(a.xc)}, ${esc(a.xv)} ${esc(a.xz)}, Philippines.</p><button class="ok" id="okb">OK</button>`,()=>$('#okb').onclick=hide)});
+ const a=Object.fromEntries(fields.map(f=>[f.id,$('#'+f.id).value.trim()]));
+ store.set('bb_addr',{...(store.get('bb_addr',{})||{}),...a});
+ const sub=subtotal(),fee=feeFor(m,sub),when=etaText(m),ref='BB-'+Date.now().toString(36).toUpperCase();
+ placing=true;mem.cart={};saveCart();placing=false;e.target.reset();shipMode='standard';applyMode();fillCities();go('products');
+ const where=m==='pickup'?`Pick up at ${esc(PICKUP_LOCATION)}`:`Delivering to ${esc(a.xn)}, ${esc(a.xs)}, ${esc(a.xc)}, ${esc(a.xv)} ${esc(a.xz)}, Philippines`;
+ show(`<h3>Order placed successfully</h3><p>Order ${ref}<br>${where}<br>${esc(SHIP[m].name)} · ${esc(when)}<br>Total ${money(sub+fee)}${fee?'':' (free delivery)'}</p><button class="ok" id="okb">OK</button>`,()=>$('#okb').onclick=hide)});
 
 /* Dashboard */
 const data={7:{products:[14210,'+48'],orders:[9820,'+71'],views:[33140,'+312'],cust:'48k',f:'3K+'},30:{products:[60455,'+203'],orders:[43965,'+302'],views:[148455,'+1,265'],cust:'105k',f:'15K+'},90:{products:[171200,'+640'],orders:[120380,'+910'],views:[402900,'+3,980'],cust:'260k',f:'41K+'}};
