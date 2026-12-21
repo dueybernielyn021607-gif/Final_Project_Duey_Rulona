@@ -248,6 +248,7 @@ function orderHtml(o,open){const d=o.delivery||{},ad=d.address,p=o.payment||{},c
    <dt>Payment</dt><dd>${esc(String(p.method||''))}${p.detail?' ('+esc(String(p.detail))+')':''}${p.demo?' · Demo payment':''}</dd>
    <dt>Contact</dt><dd>${esc(String(c.name||''))}, ${esc(String(c.phone||''))}</dd></dl><button type="button" class="mini" data-track="${esc(String(o.ref||''))}">Track order</button></details>`}
 function renderAccount(){if(!mem.session)return;
+ renderAccountSubs();
  const mine=getOrders().filter(o=>o&&o.customer===mem.session.email);
  $('#an').textContent=mem.session.name;$('#ae').textContent=mem.session.email;$('#ac').textContent=mine.length;
  const a=store.get('bb_addr',{})||{};
@@ -283,21 +284,32 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-track]');i
 const PLANS=[{id:'daily',name:'Daily Basics',off:.10,items:[1,9]},{id:'glow',name:'Glow Routine',off:.15,items:[1,8,9]},{id:'ritual',name:'Full Ritual',off:.20,items:[1,4,2,9,8]}];
 const FREQ={'2w':'Every 2 weeks','1m':'Monthly'};
 const getSubs=()=>{const s=store.get('bb_subs',[]);return Array.isArray(s)?s:[]};
-const mySubs=()=>mem.session?getSubs().filter(s=>s.customer===mem.session.email):[];
+const mySubs=()=>mem.session?getSubs().filter(s=>s.customer===mem.session.email).map(s=>{let next=s.next;while(!s.paused&&new Date(next)<new Date())next=nextDate(s.freq,next);return{...s,next}}):[];
 const subFreq=()=>$('input[name=sf]:checked').value;
-function nextDate(f){const d=new Date();if(f==='2w')d.setDate(d.getDate()+14);else{const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+1);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))}return d.toISOString()}
+function nextDate(f,from){const d=from?new Date(from):new Date();if(f==='2w')d.setDate(d.getDate()+14);else{const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+1);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))}return d.toISOString()}
 function planInfo(pl){const list=pl.items.map(id=>defaultProducts.find(p=>p.id===id)),full=list.reduce((t,p)=>t+p.price,0);return{list,full,price:Math.round(full*(1-pl.off)*100)/100}}
 function renderSubs(){const mine=mySubs(),f=subFreq();
  $('#plans').innerHTML=PLANS.map(pl=>{const i=planInfo(pl),cur=mine.find(s=>s.plan===pl.id),same=cur&&cur.freq===f;
   return `<div class="plan"><h2>${pl.name}</h2><div class="pr">${money(i.price)} <s>${money(i.full)}</s></div><small>per delivery, ${Math.round(pl.off*100)}% off</small><ul>${i.list.map(p=>`<li>${esc(p.name)}</li>`).join('')}</ul><button class="mini" data-plan="${pl.id}" ${same?'disabled':''}>${same?'Subscribed':cur?'Change to '+FREQ[f].toLowerCase():'Subscribe'}</button></div>`}).join('');
- $('#mysubs').innerHTML=mine.length?'<h2>Your subscriptions</h2>'+mine.map(s=>{const pl=PLANS.find(p=>p.id===s.plan);return pl?`<div class="ocard msub"><span><b>${pl.name}</b>, ${FREQ[s.freq].toLowerCase()}, ${money(planInfo(pl).price)}<br><small>Next delivery: ${fmtD(new Date(s.next))}</small></span><button class="mini" data-unsub="${s.plan}">Cancel</button></div>`:''}).join(''):''}
-const saveSubs=(id,add)=>{const rest=getSubs().filter(s=>!(s.customer===mem.session.email&&s.plan===id));if(add)rest.push(add);store.set('bb_subs',rest);renderSubs()};
+ $('#mysubs').innerHTML=mine.length?'<h2>Your subscriptions</h2>'+mine.map(s=>{const pl=PLANS.find(p=>p.id===s.plan);return pl?`<div class="ocard msub"><span><b>${pl.name}</b>, ${FREQ[s.freq].toLowerCase()}, ${money(planInfo(pl).price)}<br><small>${s.paused?'Paused':'Next delivery: '+fmtD(new Date(s.next))}</small></span><button class="mini" data-unsub="${s.plan}">Cancel</button></div>`:''}).join(''):''}
+const saveSubs=(id,add)=>{const rest=getSubs().filter(s=>!(s.customer===mem.session.email&&s.plan===id));if(add)rest.push(add);store.set('bb_subs',rest);renderSubs();renderAccountSubs()};
 $('#sfreq').addEventListener('change',renderSubs);
 $('#v-subscriptions').addEventListener('click',e=>{const b=e.target.closest('[data-plan],[data-unsub]');if(!b)return;
  if(!mem.session){afterLogin='subscriptions';go('login');return}
  const id=b.dataset.plan||b.dataset.unsub,f=subFreq();
- if(b.dataset.plan){saveSubs(id,{customer:mem.session.email,plan:id,freq:f,next:nextDate(f)});success('Subscription saved')}
- else show('<h3>Cancel this subscription?</h3><button class="ok" id="uyes">Cancel it</button><button class="lnk" id="uno">Keep it</button>',()=>{$('#uyes').onclick=()=>{hide();saveSubs(id)};$('#uno').onclick=hide})});
+ if(b.dataset.plan){saveSubs(id,{customer:mem.session.email,plan:id,freq:f,next:nextDate(f),paused:!!mySubs().find(s=>s.plan===id)?.paused});success('Subscription saved')}
+ else confirmCancel(id)});
+function confirmCancel(id){show('<h3>Cancel this subscription?</h3><button class="ok" id="uyes">Cancel it</button><button class="lnk" id="uno">Keep it</button>',()=>{$('#uyes').onclick=()=>{hide();saveSubs(id)};$('#uno').onclick=hide})}
+function renderAccountSubs(){const mine=mySubs();
+ $('#asubs').innerHTML=mine.length?mine.map(s=>{const pl=PLANS.find(p=>p.id===s.plan);if(!pl)return'';const b=(act,t)=>`<button type="button" class="mini" data-act="${act}" data-id="${s.plan}">${t}</button>`;
+  return `<div class="ocard msub"><span><b>${pl.name}</b>, ${FREQ[s.freq].toLowerCase()}, ${money(planInfo(pl).price)}<br><small>${s.paused?'Paused. No deliveries until you resume.':'Next delivery: '+fmtD(new Date(s.next))}</small></span><span class="sacts">${s.paused?b('resume','Resume'):b('pause','Pause')+b('skip','Skip next delivery')}${b('cancel','Cancel')}</span></div>`}).join(''):'<div class="ocard"><p>You have no subscriptions.</p><button type="button" class="mini" data-go="subscriptions">See plans</button></div>'}
+$('#asubs').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!mem.session)return;
+ const {act,id}=b.dataset,s=mySubs().find(x=>x.plan===id);if(!s)return;
+ if(act==='cancel')return confirmCancel(id);
+ if(act==='pause')s.paused=true;
+ if(act==='resume'){s.paused=false;if(new Date(s.next)<new Date())s.next=nextDate(s.freq)}
+ if(act==='skip')s.next=nextDate(s.freq,s.next);
+ saveSubs(id,s);if(act==='skip')info('Skipped. Your next delivery is '+fmtD(new Date(s.next))+'.')});
 
 /* Dashboard */
 const data={7:{products:[14210,'+48'],orders:[9820,'+71'],views:[33140,'+312'],cust:'48k',f:'3K+'},30:{products:[60455,'+203'],orders:[43965,'+302'],views:[148455,'+1,265'],cust:'105k',f:'15K+'},90:{products:[171200,'+640'],orders:[120380,'+910'],views:[402900,'+3,980'],cust:'260k',f:'41K+'}};

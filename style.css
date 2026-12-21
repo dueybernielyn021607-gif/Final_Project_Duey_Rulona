@@ -1472,3 +1472,9 @@ h1 {
 .plan .mini, .msub .mini { background: var(--dark); color: #fff; border: 0; border-radius: 18px; padding: 8px 20px; font: 600 16px 'Crimson Text',serif; cursor: pointer; }
 .plan .mini:disabled { background: #777; cursor: default; }
 .msub { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; }
+
+/* account subscription controls */
+.msub { flex-wrap: wrap; }
+.sacts { display: flex; gap: 8px; flex-wrap: wrap; }
+.ahist .mini { background: var(--dark); color: #fff; }
+#asubs { margin-bottom: 24px; }
