@@ -1478,3 +1478,9 @@ h1 {
 .sacts { display: flex; gap: 8px; flex-wrap: wrap; }
 .ahist .mini { background: var(--dark); color: #fff; }
 #asubs { margin-bottom: 24px; }
+
+/* promo code */
+.promo { display: flex; gap: 8px; margin-top: 8px; }
+.promo input { flex: 1; min-width: 0; border: 1px solid var(--ink); background: var(--field); color: var(--ink); border-radius: 18px; padding: 8px 14px; font: 14px system-ui,sans-serif; text-transform: uppercase; }
+.pnote { font: 600 13px system-ui,sans-serif; min-height: 18px; margin: 4px 6px 0; }
+.pnote.bad { color: #b3261e; }
