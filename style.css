@@ -70,4 +70,5 @@ h1{font-size:clamp(28px,4.5vw,40px);line-height:1.2}
 
 .pimg{width:100%;max-width:170px;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 6px 8px #0003)}
 
-.logo img{display:block;height:62%;width:auto}
+.logo{overflow:hidden;flex:none}
+.logo img{display:block;height:28px;width:auto;max-width:70%}
