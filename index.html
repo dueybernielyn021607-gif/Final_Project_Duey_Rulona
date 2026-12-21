@@ -98,12 +98,14 @@
   <form class="card xcard" id="xf" novalidate><h2>Delivery address</h2>
    <div class="fld"><label for="xn">Full name</label><input id="xn" autocomplete="name" aria-describedby="xn-e"><div class="err" id="xn-e"></div></div>
    <div class="fld"><label for="xp">Mobile number</label><input id="xp" type="tel" inputmode="tel" autocomplete="tel" placeholder="0917 123 4567" aria-describedby="xp-e"><div class="err" id="xp-e"></div></div>
-   <div class="fld"><label for="xs">Street address</label><input id="xs" autocomplete="address-line1" placeholder="House/unit no., street, barangay" aria-describedby="xs-e"><div class="err" id="xs-e"></div></div>
+   <div class="fld"><label for="xk">Country</label><input id="xk" value="Philippines" readonly aria-readonly="true"><div class="err"></div></div>
    <div class="xrow">
-    <div class="fld"><label for="xc">City</label><input id="xc" autocomplete="address-level2" aria-describedby="xc-e"><div class="err" id="xc-e"></div></div>
-    <div class="fld"><label for="xv">Province</label><input id="xv" autocomplete="address-level1" aria-describedby="xv-e"><div class="err" id="xv-e"></div></div>
+    <div class="fld"><label for="xv">Province</label><input id="xv" list="plist" autocomplete="off" placeholder="Select or type a province" aria-describedby="xv-e"><div class="err" id="xv-e"></div></div>
+    <div class="fld"><label for="xc">City / Municipality</label><input id="xc" list="clist" autocomplete="off" placeholder="Select or type your city" aria-describedby="xc-e"><div class="err" id="xc-e"></div></div>
    </div>
+   <div class="fld"><label for="xs">Street address</label><input id="xs" autocomplete="address-line1" placeholder="House/unit no., street, barangay" aria-describedby="xs-e"><div class="err" id="xs-e"></div></div>
    <div class="fld"><label for="xz">Postal code</label><input id="xz" inputmode="numeric" maxlength="4" autocomplete="postal-code" aria-describedby="xz-e"><div class="err" id="xz-e"></div></div>
+   <datalist id="plist"></datalist><datalist id="clist"></datalist>
    <button class="go" type="submit">Place order</button><small><a href="#products">← Back to products</a></small></form>
   <aside class="card xsumcard" aria-label="Order summary"><h2>Order summary</h2><div id="xsum"></div><button type="button" class="lnk" id="xedit">Edit cart</button></aside>
  </div></section>
@@ -113,6 +115,7 @@
 
 <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
 
+<script src="ph-locations.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

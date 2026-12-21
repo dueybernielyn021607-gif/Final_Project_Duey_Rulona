@@ -123,28 +123,40 @@ $('#cat').innerHTML='<option value="">All categories</option>'+CATEGORIES.map(c=
 $('#q').oninput=$('#sort').onchange=$('#cat').onchange=renderProducts;
 
 /* Checkout */
+/* Philippine address combo boxes */
+const PH_PROVS=Object.keys(PH).sort((a,b)=>a.localeCompare(b));
+const PH_ALIAS={'ncr':'Metro Manila','national capital region':'Metro Manila'};
+const phProv=v=>{v=v.trim().toLowerCase();return PH_ALIAS[v]||PH_PROVS.find(p=>p.toLowerCase()===v)||''};
+$('#plist').innerHTML=PH_PROVS.map(p=>`<option value="${esc(p)}">`).join('');
+let lastProv='';
+function fillCities(){const pv=phProv($('#xv').value),cl=$('#xc');
+ if(lastProv&&pv!==lastProv&&(PH[lastProv]||[]).includes(cl.value))cl.value='';
+ lastProv=pv;$('#clist').innerHTML=(PH[pv]||[]).map(c=>`<option value="${esc(c)}">`).join('')}
+$('#xv').addEventListener('input',fillCities);
+$('#xv').addEventListener('change',()=>{const pv=phProv($('#xv').value);if(pv)$('#xv').value=pv;fillCities()});
 const X=[
  {id:'xn',test:v=>v.length<2?'Enter your full name.':!/^\p{L}[\p{L} .'-]+$/u.test(v)?'Use letters, spaces, . \' and - only.':''},
  {id:'xp',test:v=>!/^(\+?63|0)9\d{9}$/.test(v.replace(/[\s-]/g,''))?'Enter a mobile number like 0917 123 4567.':''},
  {id:'xs',test:v=>v.length<5?'Enter your house or unit number and street.':''},
- {id:'xc',test:v=>v.length<2?'Enter your city or municipality.':''},
- {id:'xv',test:v=>!/^\p{L}[\p{L} .'-]+$/u.test(v)?'Enter your province.':''},
+ {id:'xc',test:v=>v.length<2?'Enter your city or municipality.':!/^\p{L}[\p{L}\d .'’()-]+$/u.test(v)?'Use letters, numbers, spaces, . \' ( ) and - only.':''},
+ {id:'xv',test:v=>v?(phProv(v)?'':'Choose a province in the Philippines from the list.'):'Select your province.'},
  {id:'xz',test:v=>!/^\d{4}$/.test(v)?'Postal code must be 4 digits.':''}];
 function checkField(f){const el=$('#'+f.id),m=f.test(el.value.trim());$('#'+f.id+'-e').textContent=m;el.setAttribute('aria-invalid',m?'true':'false');return m}
 X.forEach(f=>{$('#'+f.id).addEventListener('blur',()=>{if($('#'+f.id).value||$('#'+f.id+'-e').textContent)checkField(f)});$('#'+f.id).addEventListener('input',()=>{if($('#'+f.id).getAttribute('aria-invalid')==='true')checkField(f)})});
-function prefillCheckout(){const a=store.get('bb_addr',{})||{};X.forEach(f=>{const el=$('#'+f.id);if(!el.value)el.value=a[f.id]||(f.id==='xn'&&mem.session?mem.session.name:'')})}
+function prefillCheckout(){const a=store.get('bb_addr',{})||{};X.forEach(f=>{const el=$('#'+f.id);if(!el.value)el.value=a[f.id]||(f.id==='xn'&&mem.session?mem.session.name:'')});fillCities()}
 function renderCheckout(){let t=0,save=0;
  const rows=cartLines().map(l=>{t+=l.q*l.pr;if(l.sub)save+=l.q*(l.p.price-l.pr);
   return `<div class="xl"><span>${esc(l.p.name)} × ${l.q}${l.sub?` <em class="subtag">Subscribe &amp; save</em><br><small>every ${mem.freq[l.id]||30} days</small>`:''}</span><b>${money(l.q*l.pr)}</b></div>`}).join('');
  $('#xsum').innerHTML=rows+(save>0.001?`<div class="xl xsave"><span>You save</span><b>${money(save)}</b></div>`:'')+`<div class="xtot"><span>Total</span><b>${money(t)}</b></div>`}
 $('#xedit').onclick=()=>$('#drawer').classList.add('on');
 $('#xf').addEventListener('submit',e=>{e.preventDefault();
+ const pv0=phProv($('#xv').value);if(pv0)$('#xv').value=pv0;
  const bad=X.filter(checkField);if(bad.length)return $('#'+bad[0].id).focus();
  if(!Object.keys(mem.cart).length)return info('Your cart is empty.');
  const a=Object.fromEntries(X.map(f=>[f.id,$('#'+f.id).value.trim()]));store.set('bb_addr',a);
  const ref='BB-'+Date.now().toString(36).toUpperCase();
- placing=true;mem.cart={};saveCart();placing=false;e.target.reset();go('products');
- show(`<h3>Order placed successfully</h3><p>Order ${ref}<br>Delivering to ${esc(a.xn)}, ${esc(a.xs)}, ${esc(a.xc)}, ${esc(a.xv)} ${esc(a.xz)}.</p><button class="ok" id="okb">OK</button>`,()=>$('#okb').onclick=hide)});
+ placing=true;mem.cart={};saveCart();placing=false;e.target.reset();fillCities();go('products');
+ show(`<h3>Order placed successfully</h3><p>Order ${ref}<br>Delivering to ${esc(a.xn)}, ${esc(a.xs)}, ${esc(a.xc)}, ${esc(a.xv)} ${esc(a.xz)}, Philippines.</p><button class="ok" id="okb">OK</button>`,()=>$('#okb').onclick=hide)});
 
 /* Dashboard */
 const data={7:{products:[14210,'+48'],orders:[9820,'+71'],views:[33140,'+312'],cust:'48k',f:'3K+'},30:{products:[60455,'+203'],orders:[43965,'+302'],views:[148455,'+1,265'],cust:'105k',f:'15K+'},90:{products:[171200,'+640'],orders:[120380,'+910'],views:[402900,'+3,980'],cust:'260k',f:'41K+'}};

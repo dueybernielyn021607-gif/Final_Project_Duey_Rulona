@@ -1119,3 +1119,8 @@ h1 {
     grid-template-columns: 1fr;
   }
 }
+
+.card input[readonly] {
+  opacity: .7;
+  cursor: not-allowed;
+}
