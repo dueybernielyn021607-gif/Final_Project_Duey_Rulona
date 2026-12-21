@@ -30,6 +30,7 @@ const siteRoutes=['home','about','products','contacts'];
 function route(){let r=location.hash.slice(1);if(!routes.includes(r))r=r?'notfound':'home';
  if(r==='dashboard'&&!mem.session){r='login';history.replaceState(null,'','#login');info('Please log in to open the dashboard.')}
  if(r==='account'&&!mem.session){afterLogin='account';r='login';history.replaceState(null,'','#login');info('Log in to see your account.')}
+ if(r==='checkout'&&mem.session?.admin){r='admin';history.replaceState(null,'','#admin')}
  if(r==='checkout'){
   if(!Object.keys(mem.cart).length){r='products';history.replaceState(null,'','#products');info('Your cart is empty.')}
   else if(!mem.session){afterLogin='checkout';r='login';history.replaceState(null,'','#login');info('Log in to check out.')}}
@@ -62,6 +63,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){hide();$('#drawer')
 
 /* Auth */
 function renderAuth(){const a=$('#auth');
+ document.body.classList.toggle('is-admin',!!mem.session?.admin);
+ if(mem.session?.admin)$('#drawer').classList.remove('on');
  a.innerHTML=mem.session?.admin?'<button class="hbtn" data-go="admin">Admin</button>':mem.session?`<button class="hbtn" data-go="account">My Account</button> <button class="hbtn" data-go="dashboard">Dashboard</button>`:`<button class="hbtn" data-go="login">Log in</button>`}
 const emailOk=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 $('#sform').addEventListener('submit',async e=>{e.preventDefault();
@@ -95,7 +98,8 @@ function renderProducts(){const q=$('#q').value.toLowerCase(),s=$('#sort').value
 const stockLabel=p=>p.stock<=0?'<span class="stock out">Out of stock</span>':p.stock<=5?`<span class="stock low">Only ${p.stock} left</span>`:`<span class="stock">${p.stock} in stock</span>`;
 const imgHtml=p=>p.img?`<img class="pimg" src="${p.img}" alt="${esc(p.name)}" loading="lazy" onerror="this.outerHTML=bottle('${p.t}')">`:bottle(p.t);
 const cardHtml=p=>`<div class="prod"><div class="pvw" data-view="${p.id}">${imgHtml(p)}</div><span class="tag">${esc(p.category||'')}</span><h3 class="pvt" data-view="${p.id}">${esc(p.name)}</h3><p class="desc">${esc(p.desc||'')}</p><div class="pr">${money(p.price)}${p.old>p.price?`<s>${money(p.old)}</s>`:''}</div>${stockLabel(p)}<button class="ghost" data-view="${p.id}" aria-label="View details for ${esc(p.name)}">View details</button><button data-add="${p.id}" ${p.stock<=0?'disabled':''}>${p.stock<=0?'Sold out':'Add to cart'}</button></div>`;
-function tryAdd(key){const id=parseInt(key,10),p=products.find(x=>x.id==id);
+function tryAdd(key){if(mem.session?.admin)return'The admin account has no cart.';
+ const id=parseInt(key,10),p=products.find(x=>x.id==id);
  if(!p||p.stock<=0)return'Sorry, this product is out of stock.';
  if(inCart(id)>=p.stock)return'Only '+p.stock+' of this product available.';
  mem.cart[key]=(mem.cart[key]||0)+1;saveCart();return''}
@@ -363,10 +367,10 @@ $('#aord').addEventListener('change',e=>{const all=getOrders(),o=all.find(x=>x&&
  o.setStatus=e.target.value;store.set('bb_orders',all)});
 $('#range').onchange=renderDash;
 $('#dtheme').onclick=()=>{const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=dark?'light':'dark'};
-$('#addP').onclick=()=>show(`<h3>Add product</h3><input id="np" placeholder="Product name"><input id="npr" type="number" min="0" step="0.01" placeholder="Price"><input id="nst" type="number" min="0" step="1" placeholder="Stock quantity"><select id="ncat" style="width:100%;padding:8px;border-radius:16px;margin:8px 0">${CATEGORIES.map(c=>`<option>${c}</option>`).join("")}</select><input id="nds" placeholder="Short description"><div class="err" id="nerr" style="color:#b3261e;font:13px system-ui"></div><button class="ok" id="nsave">Save</button>`,()=>{
+$('#addP').onclick=$('#adAdd').onclick=()=>show(`<h3>Add product</h3><input id="np" placeholder="Product name"><input id="npr" type="number" min="0" step="0.01" placeholder="Price"><input id="nst" type="number" min="0" step="1" placeholder="Stock quantity"><select id="ncat" style="width:100%;padding:8px;border-radius:16px;margin:8px 0">${CATEGORIES.map(c=>`<option>${c}</option>`).join("")}</select><input id="nds" placeholder="Short description"><div class="err" id="nerr" style="color:#b3261e;font:13px system-ui"></div><button class="ok" id="nsave">Save</button>`,()=>{
  $('#nsave').onclick=()=>{const n=$('#np').value.trim(),pr=parseFloat($('#npr').value),st=parseInt($('#nst').value,10);
   if(!n||!(pr>0)||!(st>=0))return $('#nerr').textContent='Enter a name, a price above 0, and a stock quantity.';
-  products.push({id:Date.now(),name:n,category:$('#ncat').value,desc:$('#nds').value.trim(),price:pr,old:pr,stock:st,t:['pump','jar','spray','tube'][products.length%4]});store.set('bb_products_v3',products);hide();renderDash();success('Product added')}});
+  products.push({id:Date.now(),name:n,category:$('#ncat').value,desc:$('#nds').value.trim(),price:pr,old:pr,stock:st,t:['pump','jar','spray','tube'][products.length%4]});store.set('bb_products_v3',products);hide();location.hash==='#admin'?renderAdmin():renderDash();success('Product added')}});
 
 /* Empty-state buttons */
 document.addEventListener('click',e=>{

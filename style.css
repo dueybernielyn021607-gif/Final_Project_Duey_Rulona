@@ -1505,3 +1505,6 @@ h1 {
 #setf .mini { background: #e5e0e0; color: #2a1410; }
 .dtop .mini { border: 1px solid #fff6; }
 #s-err { color: #ffb4ab; font: 14px system-ui,sans-serif; }
+
+/* the admin account has no cart or shopping buttons */
+.is-admin #cartBtn, .is-admin #dcart, .is-admin [data-add], .is-admin [data-plan], .is-admin .pdbtns { display: none !important; }
