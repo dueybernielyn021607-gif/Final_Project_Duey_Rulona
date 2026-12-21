@@ -90,8 +90,6 @@
    <select id="range" class="ic" style="width:auto;padding:0 10px" aria-label="Date range"><option value="30">Last 30 Days</option><option value="7">Last 7 Days</option><option value="90">Last 90 Days</option></select>
    <button class="mini" id="addP">+ Add</button></div>
   <div class="rp" id="rp"></div>
-  <h2>Orders</h2>
-  <div class="otable"><table><thead><tr><th>Order</th><th>Customer</th><th>Placed</th><th>Total</th><th>Status</th></tr></thead><tbody id="aord"></tbody></table></div>
  </div></section>
 
 <section class="view" id="v-checkout">
@@ -151,6 +149,18 @@
  <div id="mysubs" aria-live="polite"></div>
 </section>
 
+<section class="view" id="v-admin">
+ <div class="dash">
+  <div class="dtop"><h1>Admin</h1><span class="sp"></span><button class="mini" data-go="dashboard">Dashboard</button><button class="mini" id="adlogout">Log out</button></div>
+  <h2>Orders</h2>
+  <div class="otable"><table><thead><tr><th>Order</th><th>Customer</th><th>Placed</th><th>Total</th><th>Status</th></tr></thead><tbody id="aord"></tbody></table></div>
+  <form id="setf" novalidate><h2>Delivery and cart settings</h2>
+   <div class="setg"><label>Standard fee ($)<input id="s-std" type="number" min="0" step="0.01"></label><label>Express fee ($)<input id="s-exp" type="number" min="0" step="0.01"></label><label>Free Standard delivery from ($)<input id="s-free" type="number" min="0" step="0.01"></label><label>Subscribe &amp; save discount (%)<input id="s-sub" type="number" min="0" max="90" step="1"></label></div>
+   <div class="setg" id="s-promos"></div>
+   <h2>Products</h2><div class="otable"><table><thead><tr><th>Product</th><th>Price ($)</th><th>Stock</th></tr></thead><tbody id="s-prods"></tbody></table></div>
+   <p id="s-err" role="alert"></p><button class="mini" type="submit">Save changes</button></form>
+ </div></section>
+
 <section class="view" id="v-account">
  <h1>My Account</h1>
  <div class="agrid">
@@ -171,8 +181,8 @@
 
 <section class="view info" id="v-shipping"><h1>Shipping</h1>
  <p>We deliver within the Philippines. Delivery times are counted in business days.</p>
- <div class="ocard"><h3>Standard, $3.00</h3><p>Arrives in 3 to 5 business days. Free on orders of $50 or more.</p></div>
- <div class="ocard"><h3>Express, $8.00</h3><p>Arrives in 1 to 2 business days.</p></div>
+ <div class="ocard"><h3>Standard, <span id="p-std">$3.00</span></h3><p>Arrives in 3 to 5 business days. Free on orders of <span id="p-free">$50.00</span> or more.</p></div>
+ <div class="ocard"><h3>Express, <span id="p-exp">$8.00</span></h3><p>Arrives in 1 to 2 business days.</p></div>
  <div class="ocard"><h3>Store pickup, free</h3><p>Ready in 1 business day.</p></div>
 </section>
 

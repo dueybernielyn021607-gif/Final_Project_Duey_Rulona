@@ -1496,3 +1496,12 @@ h1 {
 .foot a { color: inherit; font-weight: 700; }
 .empty { grid-column: 1 / -1; }
 .info .ocard summary { display: list-item; font-size: 17px; }
+
+/* admin */
+.dash .setg { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 12px; font: 14px system-ui,sans-serif; }
+.setg label { display: flex; flex-direction: column; gap: 4px; }
+.setg .chk { flex-direction: row; }
+#setf input[type=number] { background: #e5e0e0; color: #2a1410; border: 0; border-radius: 12px; padding: 6px 10px; width: 130px; }
+#setf .mini { background: #e5e0e0; color: #2a1410; }
+.dtop .mini { border: 1px solid #fff6; }
+#s-err { color: #ffb4ab; font: 14px system-ui,sans-serif; }

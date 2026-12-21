@@ -1,7 +1,8 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 const mem={users:store.get('bb_users',[]),session:store.get('bb_session',null),cart:store.get('bb_cart',{}),freq:store.get('bb_freq',{})};
-const SUB_OFF=0.10;
+let SUB_OFF=0.10;
+const ADMIN_HASH='8f55b3032ceadea1367d7fac3f2c1c06fbf702bc6f53ddc1afd11bb97b60a04d'; /* demo only: this check runs in the browser */
 const unit=(p,sub)=>sub?Math.round(p.price*(1-SUB_OFF)*100)/100:p.price;
 let afterLogin=null,placing=false;
 const inCart=id=>(mem.cart[id]||0)+(mem.cart[id+'~s']||0);
@@ -24,7 +25,7 @@ const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&q
 function bottle(t){const shapes={pump:'<rect x="14" y="28" width="22" height="48" rx="8" fill="#fff"/><rect x="21" y="12" width="8" height="18" fill="#ddd"/><rect x="21" y="10" width="18" height="5" rx="2" fill="#ccc"/>',jar:'<rect x="8" y="42" width="34" height="34" rx="8" fill="#fff"/><rect x="8" y="34" width="34" height="10" rx="3" fill="#ccc"/>',spray:'<rect x="14" y="30" width="22" height="46" rx="6" fill="#fff"/><rect x="19" y="14" width="12" height="18" rx="3" fill="#ddd"/>',tube:'<path d="M16 20h18l3 56H13z" fill="#fff"/><rect x="18" y="10" width="14" height="12" rx="2" fill="#bbb"/>'};return `<svg width="54" height="84" viewBox="0 0 50 84" aria-hidden="true">${shapes[t]||shapes.jar}</svg>`}
 
 /* Router */
-const routes=['home','about','products','contacts','login','signup','dashboard','checkout','account','track','subscriptions','faq','shipping','returns','notfound'];
+const routes=['home','about','products','contacts','login','signup','dashboard','checkout','account','track','subscriptions','faq','shipping','returns','notfound','admin'];
 const siteRoutes=['home','about','products','contacts'];
 function route(){let r=location.hash.slice(1);if(!routes.includes(r))r=r?'notfound':'home';
  if(r==='dashboard'&&!mem.session){r='login';history.replaceState(null,'','#login');info('Please log in to open the dashboard.')}
@@ -33,13 +34,15 @@ function route(){let r=location.hash.slice(1);if(!routes.includes(r))r=r?'notfou
   if(!Object.keys(mem.cart).length){r='products';history.replaceState(null,'','#products');info('Your cart is empty.')}
   else if(!mem.session){afterLogin='checkout';r='login';history.replaceState(null,'','#login');info('Log in to check out.')}}
  if(r!=='login'&&r!=='signup')afterLogin=null;
- if((r==='login'||r==='signup')&&mem.session){r='dashboard';history.replaceState(null,'','#dashboard')}
+ if((r==='login'||r==='signup')&&mem.session){r=mem.session.admin?'admin':'dashboard';history.replaceState(null,'','#'+r)}
+ if(r==='admin'&&!mem.session?.admin){r='login';history.replaceState(null,'','#login');info('Log in as admin to open that page.')}
  const site=siteRoutes.includes(r);
  $$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+r||(site&&v.id==='v-site')));
  $$('#nav a').forEach(a=>a.classList.toggle('on',(site||r==='track'||r==='subscriptions')&&a.getAttribute('href')==='#'+r));
  renderAuth();if(site)renderProducts();if(r==='dashboard')renderDash();
  if(r==='checkout'){renderCheckout();prefillCheckout()}
  if(r==='account')renderAccount();
+ if(r==='admin')renderAdmin();
  if(r==='track')renderTrack();
  if(r==='subscriptions')renderSubs();
  const target=site&&document.getElementById(r);if(target)target.scrollIntoView({block:'start'});else window.scrollTo(0,0)}
@@ -59,7 +62,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){hide();$('#drawer')
 
 /* Auth */
 function renderAuth(){const a=$('#auth');
- a.innerHTML=mem.session?`<button class="hbtn" data-go="account">My Account</button> <button class="hbtn" data-go="dashboard">Dashboard</button>`:`<button class="hbtn" data-go="login">Log in</button>`}
+ a.innerHTML=mem.session?.admin?'<button class="hbtn" data-go="admin">Admin</button>':mem.session?`<button class="hbtn" data-go="account">My Account</button> <button class="hbtn" data-go="dashboard">Dashboard</button>`:`<button class="hbtn" data-go="login">Log in</button>`}
 const emailOk=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 $('#sform').addEventListener('submit',async e=>{e.preventDefault();
  const n=$('#sn').value.trim(),em=$('#se').value.trim().toLowerCase(),p=$('#sp').value,c=$('#sc').value,er=$('#serr');
@@ -73,13 +76,16 @@ $('#sform').addEventListener('submit',async e=>{e.preventDefault();
 $('#lform').addEventListener('submit',async e=>{e.preventDefault();
  const id=$('#lu').value.trim().toLowerCase(),p=$('#lp').value,er=$('#lerr');
  if(!id||!p)return er.textContent='Enter your email and password.';
+
+ if(id==='admin'){if(await hash(p)!==ADMIN_HASH)return er.textContent='Wrong admin password.';
+  mem.session={name:'Admin',email:'admin',admin:true};store.set('bb_session',mem.session);er.textContent='';e.target.reset();afterLogin=null;return go('admin')}
  const u=mem.users.find(x=>x.email===id||x.name.toLowerCase()===id);
  if(!u||u.pw!==await hash(p))return er.textContent='Wrong email or password. Check them and try again.';
  mem.session={name:u.name,email:u.email};store.set('bb_session',mem.session);er.textContent='';e.target.reset();
  success('Successfully logged in',()=>{const t=afterLogin||'dashboard';afterLogin=null;go(t)})});
 $('#forgot').onclick=()=>info('Password reset is not available in this demo. Create a new account instead.');
 const doLogout=()=>{mem.session=null;store.set('bb_session',null);store.set('bb_addr',null);$('#xf').reset();success('Logged out',()=>{go('home');route()})};
-$('#logout').onclick=$('#alogout').onclick=doLogout;
+$('#logout').onclick=$('#alogout').onclick=$('#adlogout').onclick=doLogout;
 
 /* Products + cart */
 function renderProducts(){const q=$('#q').value.toLowerCase(),s=$('#sort').value,c=$('#cat').value;
@@ -161,7 +167,7 @@ $('#xcc').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D
 
 /* Checkout */
 /* Delivery options */
-const FREE_OVER=50;                       /* Standard delivery is free for orders of this subtotal or more */
+let FREE_OVER=50;                         /* Standard delivery is free for orders of this subtotal or more */
 const PICKUP_LOCATION='Blossom Beauty store'; /* put your store address here */
 const SHIP={standard:{name:'Standard',fee:3,days:[3,5]},express:{name:'Express',fee:8,days:[1,2]},pickup:{name:'Store pickup',fee:0,days:[1,1]}};
 const HOLIDAYS=['1-1','4-9','5-1','6-12','11-30','12-25','12-30']; /* fixed-date PH regular holidays (month-day) */
@@ -302,7 +308,7 @@ const getSubs=()=>{const s=store.get('bb_subs',[]);return Array.isArray(s)?s:[]}
 const mySubs=()=>mem.session?getSubs().filter(s=>s.customer===mem.session.email).map(s=>{let next=s.next;while(!s.paused&&new Date(next)<new Date())next=nextDate(s.freq,next);return{...s,next}}):[];
 const subFreq=()=>$('input[name=sf]:checked').value;
 function nextDate(f,from){const d=from?new Date(from):new Date();if(f==='2w')d.setDate(d.getDate()+14);else{const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+1);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))}return d.toISOString()}
-function planInfo(pl){const list=pl.items.map(id=>defaultProducts.find(p=>p.id===id)),full=list.reduce((t,p)=>t+p.price,0);return{list,full,price:Math.round(full*(1-pl.off)*100)/100}}
+function planInfo(pl){const list=pl.items.map(id=>products.find(p=>p.id===id)||defaultProducts.find(p=>p.id===id)),full=list.reduce((t,p)=>t+p.price,0);return{list,full,price:Math.round(full*(1-pl.off)*100)/100}}
 function renderSubs(){const mine=mySubs(),f=subFreq();
  $('#plans').innerHTML=PLANS.map(pl=>{const i=planInfo(pl),cur=mine.find(s=>s.plan===pl.id),same=cur&&cur.freq===f;
   return `<div class="plan"><h2>${pl.name}</h2><div class="pr">${money(i.price)} <s>${money(i.full)}</s></div><small>per delivery, ${Math.round(pl.off*100)}% off</small><ul>${i.list.map(p=>`<li>${esc(p.name)}</li>`).join('')}</ul><button class="mini" data-plan="${pl.id}" ${same?'disabled':''}>${same?'Subscribed':cur?'Change to '+FREQ[f].toLowerCase():'Subscribe'}</button></div>`}).join('');
@@ -326,13 +332,30 @@ $('#asubs').addEventListener('click',e=>{const b=e.target.closest('[data-act]');
  if(act==='skip')s.next=nextDate(s.freq,s.next);
  saveSubs(id,s);if(act==='skip')info('Skipped. Your next delivery is '+fmtD(new Date(s.next))+'.')});
 
+/* Admin settings (saved in this browser) */
+const ALL_PROMOS=Object.keys(PROMOS),settings=store.get('bb_settings',null);
+if(settings){SHIP.standard.fee=settings.std;SHIP.express.fee=settings.exp;FREE_OVER=settings.free;SUB_OFF=settings.sub/100;(settings.disabled||[]).forEach(c=>delete PROMOS[c])}
+$('#p-std').textContent=money(SHIP.standard.fee);$('#p-exp').textContent=money(SHIP.express.fee);$('#p-free').textContent=money(FREE_OVER);
+function renderAdmin(){renderOrderTable();
+ $('#s-std').value=SHIP.standard.fee;$('#s-exp').value=SHIP.express.fee;$('#s-free').value=FREE_OVER;$('#s-sub').value=Math.round(SUB_OFF*100);
+ $('#s-promos').innerHTML=ALL_PROMOS.map(c=>`<label class="chk"><input type="checkbox" value="${c}" ${PROMOS[c]?'checked':''}> Promo ${c} is on</label>`).join('');
+ $('#s-prods').innerHTML=products.map(p=>`<tr><td>${esc(p.name)}</td><td><input type="number" min="0.01" step="0.01" value="${p.price}" data-price="${p.id}" aria-label="Price of ${esc(p.name)}"></td><td><input type="number" min="0" step="1" value="${p.stock}" data-stock="${p.id}" aria-label="Stock of ${esc(p.name)}"></td></tr>`).join('')}
+$('#setf').addEventListener('submit',e=>{e.preventDefault();if(!mem.session?.admin)return;
+ const n=el=>el.value.trim()===''?NaN:+el.value,er=$('#s-err');
+ const s={std:n($('#s-std')),exp:n($('#s-exp')),free:n($('#s-free')),sub:n($('#s-sub')),disabled:$$('#s-promos input:not(:checked)').map(i=>i.value)};
+ if(![s.std,s.exp,s.free,s.sub].every(v=>v>=0)||s.sub>90||!$$('[data-price]').every(i=>n(i)>0)||!$$('[data-stock]').every(i=>Number.isInteger(n(i))&&n(i)>=0))
+  return er.textContent='Check the numbers: prices above 0, fees and stock 0 or more, discount 0 to 90.';
+ products.forEach(p=>{const price=n($(`[data-price="${p.id}"]`));if(price!==p.price)p.old=Math.max(price,p.old);p.price=price;p.stock=n($(`[data-stock="${p.id}"]`))});
+ if(!store.set('bb_settings',s)||!store.set('bb_products_v3',products))return er.textContent='Could not save. Allow site data and try again.';
+ er.textContent='';success('Changes saved',()=>location.reload())});
+
 /* Dashboard */
 const data={7:{products:[14210,'+48'],orders:[9820,'+71'],views:[33140,'+312'],cust:'48k',f:'3K+'},30:{products:[60455,'+203'],orders:[43965,'+302'],views:[148455,'+1,265'],cust:'105k',f:'15K+'},90:{products:[171200,'+640'],orders:[120380,'+910'],views:[402900,'+3,980'],cust:'260k',f:'41K+'}};
 function countUp(el,to){const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/800);el.textContent=Math.round(to*k).toLocaleString();if(k<1)requestAnimationFrame(f)})(t0)}
-function renderDash(){$('#uname').textContent=mem.session?mem.session.name:'';const d=data[$('#range').value];
+function renderDash(){$('#addP').hidden=!mem.session?.admin;$('#uname').textContent=mem.session?mem.session.name:'';const d=data[$('#range').value];
  $$('[data-k]').forEach(el=>{countUp(el,d[el.dataset.k][0]);$(`[data-d="${el.dataset.k}"]`).textContent=d[el.dataset.k][1]});
  $('#ctotal').textContent=d.cust;$('#fcount').textContent=d.f;$$('.bar i').forEach(b=>{b.textContent=d.cust;b.style.width='0';requestAnimationFrame(()=>requestAnimationFrame(()=>b.style.width=b.dataset.w+'%'))});
- $('#rp').innerHTML=products.slice(-4).map(cardHtml).join('');renderOrderTable()}
+ $('#rp').innerHTML=products.slice(-4).map(cardHtml).join('')}
 function renderOrderTable(){const all=getOrders().filter(Boolean);
  $('#aord').innerHTML=all.length?all.map(o=>{const ref=esc(String(o.ref||'')),now=orderStatus(o),c=o.contact||{};
   return `<tr><td>${ref}</td><td>${esc(String(c.name||''))}<br><small>${esc(String(o.customer||''))}</small></td><td>${esc(fmtDT(o.placedAt))}</td><td>${money(num(o.total))}</td><td><select data-ref="${ref}" aria-label="Status of order ${ref}">${stepsFor(o).map(s=>`<option ${s===now?'selected':''}>${s}</option>`).join('')}</select></td></tr>`}).join(''):'<tr><td colspan="5">No orders yet. Orders placed at checkout show up here.</td></tr>'}
