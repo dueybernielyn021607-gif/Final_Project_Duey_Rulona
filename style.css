@@ -82,3 +82,22 @@ h1{font-size:clamp(28px,4.5vw,40px);line-height:1.2}
 #about,#contacts{display:flex;flex-direction:column;justify-content:center}
 
 .portrait img{-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
+
+/* media player */
+.about-grid{display:grid;grid-template-columns:1fr 1.3fr;gap:36px;align-items:center}
+.about-copy p{line-height:1.5;margin:0 0 12px}.vnote{font-size:15px;opacity:.85}
+.player{margin:0;background:#150d0b;border-radius:18px;overflow:hidden;box-shadow:0 14px 34px #0006}
+.player:focus-visible{outline:3px solid #6b9cff;outline-offset:3px}
+.screen{position:relative;aspect-ratio:16/9;background:#000}
+.screen video{display:block;width:100%;height:100%;object-fit:cover;cursor:pointer}
+.bigplay{position:absolute;inset:0;margin:auto;width:84px;height:84px;border-radius:50%;border:0;background:#e0b87e;color:#4a2c2c;font-size:32px;padding-left:6px;cursor:pointer;box-shadow:0 6px 20px #0008;transition:transform .2s,opacity .2s}
+.bigplay:hover{transform:scale(1.07)}.player.playing .bigplay{opacity:0;pointer-events:none}
+.pmsg{position:absolute;inset:auto 12px 12px 12px;background:#000c;color:#fff;font:14px system-ui,sans-serif;padding:8px 12px;border-radius:10px}
+.pbar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#2a1a17;color:#f4e8df;font:14px system-ui,sans-serif;flex-wrap:wrap}
+.pbar button{background:#e5e0e0;color:#4a2c2c;border:0;border-radius:50%;width:34px;height:34px;cursor:pointer;font-size:14px;flex:none}
+.pbar select{background:#4a2c2c;color:#f4e8df;border:1px solid #8b5e3c;border-radius:8px;padding:4px 6px}
+.pbar input[type=range]{accent-color:#e0b87e;cursor:pointer}
+.pbar .seek{flex:1 1 140px;min-width:120px}.pbar .vol{width:74px}.pbar #ptime{min-width:76px;text-align:center;font-variant-numeric:tabular-nums}
+.player:fullscreen{display:flex;flex-direction:column;border-radius:0;background:#000}
+.player:fullscreen .screen{flex:1;aspect-ratio:auto}.player:fullscreen video{object-fit:contain}
+@media(max-width:860px){.about-grid{grid-template-columns:1fr}.pbar .vol{display:none}}

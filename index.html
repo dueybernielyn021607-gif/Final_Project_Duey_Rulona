@@ -28,7 +28,29 @@
  </div>
 </section>
 
-<section class="sec" id="about"><h1>About Blossom Beauty</h1><p style="max-width:62ch;line-height:1.5">We make pro-age skincare and cosmetics that care for skin first. Every formula is built around gentle ingredients, so a routine feels like a ritual rather than a cover-up. Browse the catalog, add what you like to your cart, and check out in a few taps.</p></section>
+<section class="sec" id="about">
+ <div class="about-grid">
+  <div class="about-copy"><h1>About Blossom Beauty</h1>
+   <p>We make pro-age skincare and cosmetics that care for skin first. Every formula is built around gentle ingredients, so a routine feels like a ritual rather than a cover-up. Browse the catalog, add what you like to your cart, and check out in a few taps.</p>
+   <p class="vnote">Watch our 30-second story. The video has music only, with no narration.</p></div>
+  <figure class="player" id="player" tabindex="0" aria-label="Blossom Beauty promo video player. Press space to play or pause, arrow keys to seek, M to mute, F for full screen.">
+   <div class="screen">
+    <video id="pv" preload="metadata" playsinline poster="images/promo-poster.jpg" aria-label="Blossom Beauty 30-second promotional video"><source src="video/promo.mp4" type="video/mp4"></video>
+    <button class="bigplay" id="pbig" type="button" aria-label="Play video">&#9654;</button>
+    <div class="pmsg" id="pmsg" hidden></div>
+   </div>
+   <div class="pbar">
+    <button type="button" id="pplay" aria-label="Play">&#9654;</button>
+    <input id="pseek" class="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek">
+    <span id="ptime">0:00 / 0:30</span>
+    <button type="button" id="pmute" aria-label="Mute">&#128266;</button>
+    <input id="pvol" class="vol" type="range" min="0" max="100" value="80" aria-label="Volume">
+    <select id="prate" aria-label="Playback speed"><option value="0.75">0.75x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option></select>
+    <button type="button" id="pfs" aria-label="Full screen">&#9974;</button>
+   </div>
+  </figure>
+ </div>
+</section>
 
 <section class="sec" id="products"><h1>Products</h1>
  <div class="tools"><input id="q" placeholder="Search products" aria-label="Search products"><select id="cat" aria-label="Category"></select><select id="sort" aria-label="Sort"><option value="">Sort: default</option><option value="lo">Price: low to high</option><option value="hi">Price: high to low</option><option value="az">Name A–Z</option></select></div>

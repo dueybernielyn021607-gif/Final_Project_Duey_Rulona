@@ -29,10 +29,10 @@ function route(){let r=location.hash.slice(1);if(!routes.includes(r))r='home';
  $$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+r||(site&&v.id==='v-site')));
  $$('#nav a').forEach(a=>a.classList.toggle('on',site&&a.getAttribute('href')==='#'+r));
  renderAuth();if(site)renderProducts();if(r==='dashboard')renderDash();
- if(site)document.getElementById(r).scrollIntoView({block:'start'});else window.scrollTo(0,0)}
+ const target=site&&document.getElementById(r);if(target)target.scrollIntoView({block:'start'});else window.scrollTo(0,0)}
 /* highlight the nav link of the section being read */
 const spy=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)$$('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-45% 0px -50% 0px'});
-siteRoutes.forEach(id=>spy.observe(document.getElementById(id)));
+siteRoutes.forEach(id=>{const el=document.getElementById(id);if(el)spy.observe(el)});
 window.addEventListener('hashchange',route);
 const go=r=>{location.hash=r};
 
@@ -117,5 +117,41 @@ $('#cform').addEventListener('submit',e=>{e.preventDefault();const er=$('#cerr')
  if(!$('#cn').value.trim()||!$('#cm').value.trim())return er.textContent='Enter your name and a message.';
  if(!emailOk($('#ce').value.trim()))return er.textContent='Enter a valid email address.';
  er.textContent='';e.target.reset();success('Message sent successfully')});
+
+
+/* Media player (About section) */
+(function(){
+ const v=$('#pv'),box=$('#player');if(!v||!box)return;
+ const fmt=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+ const seek=$('#pseek'),vol=$('#pvol');let dragging=false;
+ const dur=()=>isFinite(v.duration)&&v.duration>0?v.duration:30;
+ const ui=()=>{const p=v.paused;box.classList.toggle('playing',!p);const b=$('#pplay');b.innerHTML=p?'&#9654;':'&#10074;&#10074;';b.setAttribute('aria-label',p?(v.ended?'Replay':'Play'):'Pause');$('#pbig').setAttribute('aria-label',v.ended?'Replay video':'Play video')};
+ const msg=t=>{const m=$('#pmsg');m.hidden=!t;m.textContent=t||''};
+ const toggle=()=>{msg('');if(v.paused){if(v.ended)v.currentTime=0;const p=v.play();p&&p.catch(()=>msg('Playback was blocked. Press play again.'))}else v.pause()};
+ const time=()=>{$('#ptime').textContent=fmt(v.currentTime)+' / '+fmt(dur());if(!dragging)seek.value=Math.round(v.currentTime/dur()*1000)};
+ const mute=()=>{v.muted=!v.muted;syncVol()};
+ const syncVol=()=>{$('#pmute').innerHTML=v.muted||v.volume===0?'&#128263;':'&#128266;';$('#pmute').setAttribute('aria-label',v.muted?'Unmute':'Mute');vol.value=v.muted?0:Math.round(v.volume*100)};
+ const skip=d=>{v.currentTime=Math.min(dur(),Math.max(0,v.currentTime+d));time()};
+ const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+ const fs=()=>{if(fsEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else(box.requestFullscreen||box.webkitRequestFullscreen||(()=>msg('Full screen is not supported here.'))).call(box)};
+ v.volume=(store.get('bb_vol',80))/100;syncVol();
+ $('#pplay').onclick=$('#pbig').onclick=v.onclick=toggle;
+ $('#pmute').onclick=mute;$('#pfs').onclick=fs;
+ vol.oninput=()=>{v.muted=false;v.volume=vol.value/100;store.set('bb_vol',+vol.value);syncVol()};
+ $('#prate').onchange=e=>{v.playbackRate=+e.target.value};
+ seek.oninput=()=>{dragging=true;v.currentTime=seek.value/1000*dur();$('#ptime').textContent=fmt(v.currentTime)+' / '+fmt(dur())};
+ seek.onchange=()=>{dragging=false};
+ ['play','pause','ended'].forEach(e=>v.addEventListener(e,ui));
+ ['timeupdate','loadedmetadata','durationchange'].forEach(e=>v.addEventListener(e,time));
+ v.addEventListener('error',()=>msg('The video could not load. Check that video/promo.mp4 is uploaded.'));
+ box.addEventListener('keydown',e=>{const k=e.key.toLowerCase(),onField=['INPUT','SELECT','BUTTON'].includes(e.target.tagName);
+  if((k===' '||k==='k')&&!onField){e.preventDefault();toggle()}
+  else if(k==='m'&&e.target.tagName!=='SELECT'){mute()}
+  else if(k==='f'&&e.target.tagName!=='SELECT'){fs()}
+  else if((k==='arrowleft'||k==='arrowright')&&!onField){e.preventDefault();skip(k==='arrowleft'?-5:5)}});
+ /* pause when the player is scrolled out of view */
+ new IntersectionObserver(es=>es.forEach(en=>{if(!en.isIntersecting&&!v.paused&&!fsEl())v.pause()}),{threshold:.25}).observe(box);
+ ui();time();
+})();
 
 renderCart();route();
