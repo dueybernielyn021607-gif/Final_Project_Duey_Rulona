@@ -2,7 +2,7 @@
 
 Blossom Beauty is a responsive cosmetics storefront built with HTML, CSS and vanilla JavaScript.
 
-**Live site:** [ADD_LIVE_LINK_HERE](https://finalprojectdueyrulona.vercel.app)
+**Live site:** https://finalprojectdueyrulona.vercel.app
 
 ## Features
 
