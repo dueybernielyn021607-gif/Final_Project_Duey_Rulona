@@ -1544,3 +1544,8 @@ h1 {
 .mbox select, .mbox textarea { display: block; width: 100%; margin: 8px 0; padding: 10px; border-radius: 14px; border: 1px solid var(--ink); background: var(--field); color: var(--ink); font: 15px system-ui,sans-serif; }
 .arev { margin-bottom: 10px; }
 .arev .sacts { align-items: center; justify-content: space-between; }
+
+/* header favorites and contact details */
+.fh { color: #ff6b8f; font-size: 18px; }
+.is-admin #favBtn { display: none; }
+.social { list-style: none; padding: 0; margin: 0 0 8px; line-height: 2; font-weight: 600; }

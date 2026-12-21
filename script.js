@@ -64,6 +64,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){hide();$('#drawer')
 
 /* Auth */
 function renderAuth(){const a=$('#auth');
+ $('#fc').textContent=myFavs().length;
  document.body.classList.toggle('is-admin',!!mem.session?.admin);
  if(mem.session?.admin)$('#drawer').classList.remove('on');
  a.innerHTML=mem.session?.admin?'<button class="hbtn" id="hlogout">Log out</button>':mem.session?`<button class="hbtn" data-go="account">My Account</button> <button class="hbtn" data-go="dashboard">Dashboard</button>`:`<button class="hbtn" data-go="login">Log in</button>`}
@@ -371,8 +372,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-fav]');if(
  const id=+b.dataset.fav,all=allFavs(),mine=myFavs();
  all[mem.session.email]=mine.includes(id)?mine.filter(x=>x!==id):[...mine,id];
  if(!store.set('bb_favs',all))return info('Your favorite could not be saved.');
+ $('#fc').textContent=myFavs().length;
  $$(`.fav[data-fav="${id}"]`).forEach(f=>f.setAttribute('aria-pressed',isFav(id)));
  if(location.hash==='#account')renderFavs()});
+
+$('#favBtn').onclick=()=>{if(!mem.session)return info('Log in to see your favorites.');
+ go('account');setTimeout(()=>$('#afavs').scrollIntoView({block:'center'}),50)};
 
 /* Reviews: shown to everyone using this browser, managed by the admin */
 const SAMPLE_REVIEWS=[
