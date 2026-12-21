@@ -24,7 +24,7 @@ const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&q
 function bottle(t){const shapes={pump:'<rect x="14" y="28" width="22" height="48" rx="8" fill="#fff"/><rect x="21" y="12" width="8" height="18" fill="#ddd"/><rect x="21" y="10" width="18" height="5" rx="2" fill="#ccc"/>',jar:'<rect x="8" y="42" width="34" height="34" rx="8" fill="#fff"/><rect x="8" y="34" width="34" height="10" rx="3" fill="#ccc"/>',spray:'<rect x="14" y="30" width="22" height="46" rx="6" fill="#fff"/><rect x="19" y="14" width="12" height="18" rx="3" fill="#ddd"/>',tube:'<path d="M16 20h18l3 56H13z" fill="#fff"/><rect x="18" y="10" width="14" height="12" rx="2" fill="#bbb"/>'};return `<svg width="54" height="84" viewBox="0 0 50 84" aria-hidden="true">${shapes[t]||shapes.jar}</svg>`}
 
 /* Router */
-const routes=['home','about','products','contacts','login','signup','dashboard','checkout','account','track'];
+const routes=['home','about','products','contacts','login','signup','dashboard','checkout','account','track','subscriptions'];
 const siteRoutes=['home','about','products','contacts'];
 function route(){let r=location.hash.slice(1);if(!routes.includes(r))r='home';
  if(r==='dashboard'&&!mem.session){r='login';history.replaceState(null,'','#login');info('Please log in to open the dashboard.')}
@@ -36,11 +36,12 @@ function route(){let r=location.hash.slice(1);if(!routes.includes(r))r='home';
  if((r==='login'||r==='signup')&&mem.session){r='dashboard';history.replaceState(null,'','#dashboard')}
  const site=siteRoutes.includes(r);
  $$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+r||(site&&v.id==='v-site')));
- $$('#nav a').forEach(a=>a.classList.toggle('on',(site||r==='track')&&a.getAttribute('href')==='#'+r));
+ $$('#nav a').forEach(a=>a.classList.toggle('on',(site||r==='track'||r==='subscriptions')&&a.getAttribute('href')==='#'+r));
  renderAuth();if(site)renderProducts();if(r==='dashboard')renderDash();
  if(r==='checkout'){renderCheckout();prefillCheckout()}
  if(r==='account')renderAccount();
  if(r==='track')renderTrack();
+ if(r==='subscriptions')renderSubs();
  const target=site&&document.getElementById(r);if(target)target.scrollIntoView({block:'start'});else window.scrollTo(0,0)}
 /* highlight the nav link of the section being read */
 const spy=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)$$('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-45% 0px -50% 0px'});
@@ -277,6 +278,26 @@ function showTrack(){const ref=$('#tn').value.trim().toUpperCase(),box=$('#tres'
 function renderTrack(){if(trackRef){$('#tn').value=trackRef;trackRef=''}if($('#tn').value)showTrack();else{$('#tres').hidden=true;$('#terr').textContent=''}}
 $('#tform').addEventListener('submit',e=>{e.preventDefault();showTrack()});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-track]');if(t){trackRef=t.dataset.track;go('track')}});
+
+/* Subscriptions (demo: saved in this browser, nothing is charged or shipped) */
+const PLANS=[{id:'daily',name:'Daily Basics',off:.10,items:[1,9]},{id:'glow',name:'Glow Routine',off:.15,items:[1,8,9]},{id:'ritual',name:'Full Ritual',off:.20,items:[1,4,2,9,8]}];
+const FREQ={'2w':'Every 2 weeks','1m':'Monthly'};
+const getSubs=()=>{const s=store.get('bb_subs',[]);return Array.isArray(s)?s:[]};
+const mySubs=()=>mem.session?getSubs().filter(s=>s.customer===mem.session.email):[];
+const subFreq=()=>$('input[name=sf]:checked').value;
+function nextDate(f){const d=new Date();if(f==='2w')d.setDate(d.getDate()+14);else{const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+1);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))}return d.toISOString()}
+function planInfo(pl){const list=pl.items.map(id=>defaultProducts.find(p=>p.id===id)),full=list.reduce((t,p)=>t+p.price,0);return{list,full,price:Math.round(full*(1-pl.off)*100)/100}}
+function renderSubs(){const mine=mySubs(),f=subFreq();
+ $('#plans').innerHTML=PLANS.map(pl=>{const i=planInfo(pl),cur=mine.find(s=>s.plan===pl.id),same=cur&&cur.freq===f;
+  return `<div class="plan"><h2>${pl.name}</h2><div class="pr">${money(i.price)} <s>${money(i.full)}</s></div><small>per delivery, ${Math.round(pl.off*100)}% off</small><ul>${i.list.map(p=>`<li>${esc(p.name)}</li>`).join('')}</ul><button class="mini" data-plan="${pl.id}" ${same?'disabled':''}>${same?'Subscribed':cur?'Change to '+FREQ[f].toLowerCase():'Subscribe'}</button></div>`}).join('');
+ $('#mysubs').innerHTML=mine.length?'<h2>Your subscriptions</h2>'+mine.map(s=>{const pl=PLANS.find(p=>p.id===s.plan);return pl?`<div class="ocard msub"><span><b>${pl.name}</b>, ${FREQ[s.freq].toLowerCase()}, ${money(planInfo(pl).price)}<br><small>Next delivery: ${fmtD(new Date(s.next))}</small></span><button class="mini" data-unsub="${s.plan}">Cancel</button></div>`:''}).join(''):''}
+const saveSubs=(id,add)=>{const rest=getSubs().filter(s=>!(s.customer===mem.session.email&&s.plan===id));if(add)rest.push(add);store.set('bb_subs',rest);renderSubs()};
+$('#sfreq').addEventListener('change',renderSubs);
+$('#v-subscriptions').addEventListener('click',e=>{const b=e.target.closest('[data-plan],[data-unsub]');if(!b)return;
+ if(!mem.session){afterLogin='subscriptions';go('login');return}
+ const id=b.dataset.plan||b.dataset.unsub,f=subFreq();
+ if(b.dataset.plan){saveSubs(id,{customer:mem.session.email,plan:id,freq:f,next:nextDate(f)});success('Subscription saved')}
+ else show('<h3>Cancel this subscription?</h3><button class="ok" id="uyes">Cancel it</button><button class="lnk" id="uno">Keep it</button>',()=>{$('#uyes').onclick=()=>{hide();saveSubs(id)};$('#uno').onclick=hide})});
 
 /* Dashboard */
 const data={7:{products:[14210,'+48'],orders:[9820,'+71'],views:[33140,'+312'],cust:'48k',f:'3K+'},30:{products:[60455,'+203'],orders:[43965,'+302'],views:[148455,'+1,265'],cust:'105k',f:'15K+'},90:{products:[171200,'+640'],orders:[120380,'+910'],views:[402900,'+3,980'],cust:'260k',f:'41K+'}};

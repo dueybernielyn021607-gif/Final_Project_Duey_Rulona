@@ -11,7 +11,7 @@
 <body>
 <header>
  <div class="logo" id="logo" role="button" tabindex="0" aria-label="Blossom Beauty home"><img src="images/logo.png" alt="Blossom Beauty logo" width="139" height="200"></div>
- <nav id="nav"><a href="#home">Home</a><a href="#about">About</a><a href="#products">Products</a><a href="#contacts">Contacts</a><a href="#track">Track Order</a></nav>
+ <nav id="nav"><a href="#home">Home</a><a href="#about">About</a><a href="#products">Products</a><a href="#subscriptions">Subscriptions</a><a href="#contacts">Contacts</a><a href="#track">Track Order</a></nav>
  <span id="auth"></span>
  <button class="hbtn cartbtn" id="cartBtn" aria-label="Open cart">Cart <b id="cc">0</b> 🛒</button>
 </header>
@@ -139,6 +139,16 @@
   <div class="fld"><label for="tn">Order number</label><input id="tn" placeholder="BB-XXXXXXXX" autocomplete="off" autocapitalize="characters" aria-describedby="terr"></div>
   <div class="err" id="terr" role="alert"></div><button class="go" type="submit">Track order</button></form>
  <div class="card tres" id="tres" aria-live="polite" hidden></div>
+</section>
+
+<section class="view" id="v-subscriptions">
+ <h1>Subscriptions</h1>
+ <p>Get your routine delivered on repeat. Cancel any time. This is a demo, so nothing is charged.</p>
+ <fieldset class="freq" id="sfreq"><legend>Delivery frequency</legend>
+  <label class="opt"><input type="radio" name="sf" value="2w"><span>Every 2 weeks</span></label>
+  <label class="opt"><input type="radio" name="sf" value="1m" checked><span>Monthly</span></label></fieldset>
+ <div class="plans" id="plans"></div>
+ <div id="mysubs" aria-live="polite"></div>
 </section>
 
 <section class="view" id="v-account">

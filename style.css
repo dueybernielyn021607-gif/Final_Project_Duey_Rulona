@@ -1459,3 +1459,16 @@ h1 {
 .otable table { width: 100%; min-width: 560px; border-collapse: collapse; font: 14px system-ui,sans-serif; }
 .otable th, .otable td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #fff3; }
 .otable select { background: #e5e0e0; color: #2a1410; border: 0; border-radius: 14px; padding: 6px 10px; font: inherit; cursor: pointer; }
+
+/* subscriptions */
+.freq { border: 0; padding: 0; margin: 0 0 16px; display: flex; gap: 10px; flex-wrap: wrap; }
+.freq legend { font-weight: 700; margin-bottom: 8px; }
+.freq .opt { margin: 0; }
+.plans { display: grid; grid-template-columns: repeat(auto-fit,minmax(230px,1fr)); gap: 16px; margin-bottom: 28px; }
+.plan { background: var(--cream); border-radius: 22px; padding: 22px; display: flex; flex-direction: column; align-items: flex-start; }
+.plan .pr { font: 800 28px 'Playfair Display',serif; margin-top: 10px; }
+.plan .pr s { font-size: 15px; opacity: .6; }
+.plan ul { padding-left: 20px; flex: 1; }
+.plan .mini, .msub .mini { background: var(--dark); color: #fff; border: 0; border-radius: 18px; padding: 8px 20px; font: 600 16px 'Crimson Text',serif; cursor: pointer; }
+.plan .mini:disabled { background: #777; cursor: default; }
+.msub { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; }
