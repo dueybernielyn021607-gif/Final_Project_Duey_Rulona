@@ -143,7 +143,7 @@ $('#cform').addEventListener('submit',e=>{e.preventDefault();const er=$('#cerr')
  seek.onchange=()=>{dragging=false};
  ['play','pause','ended'].forEach(e=>v.addEventListener(e,ui));
  ['timeupdate','loadedmetadata','durationchange'].forEach(e=>v.addEventListener(e,time));
- v.addEventListener('error',()=>msg('The video could not load. Check that video/promo.mp4 is uploaded.'));
+ v.addEventListener('error',()=>msg('The video could not load. Check that promo.mp4 is uploaded to the video folder.'));
  box.addEventListener('keydown',e=>{const k=e.key.toLowerCase(),onField=['INPUT','SELECT','BUTTON'].includes(e.target.tagName);
   if((k===' '||k==='k')&&!onField){e.preventDefault();toggle()}
   else if(k==='m'&&e.target.tagName!=='SELECT'){mute()}
