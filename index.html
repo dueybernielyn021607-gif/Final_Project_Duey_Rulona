@@ -151,13 +151,13 @@
 
 <section class="view" id="v-admin">
  <div class="dash">
-  <div class="dtop"><h1>Admin</h1><span class="sp"></span><button class="mini" data-go="dashboard">Dashboard</button><button class="mini" id="adlogout">Log out</button></div>
-  <h2>Orders</h2>
-  <div class="otable"><table><thead><tr><th>Order</th><th>Customer</th><th>Placed</th><th>Total</th><th>Status</th></tr></thead><tbody id="aord"></tbody></table></div>
-  <form id="setf" novalidate><h2>Delivery and cart settings</h2>
-   <div class="setg"><label>Standard fee ($)<input id="s-std" type="number" min="0" step="0.01"></label><label>Express fee ($)<input id="s-exp" type="number" min="0" step="0.01"></label><label>Free Standard delivery from ($)<input id="s-free" type="number" min="0" step="0.01"></label><label>Subscribe &amp; save discount (%)<input id="s-sub" type="number" min="0" max="90" step="1"></label></div>
-   <div class="setg" id="s-promos"></div>
-   <h2>Products</h2><button type="button" class="mini" id="adAdd">+ Add product</button><div class="otable"><table><thead><tr><th>Product</th><th>Price ($)</th><th>Stock</th></tr></thead><tbody id="s-prods"></tbody></table></div>
+  <h1>Admin</h1>
+  <div class="apanel"><h2>Orders</h2><div class="otable"><table><thead><tr><th>Order</th><th>Customer</th><th>Placed</th><th>Total</th><th>Status</th></tr></thead><tbody id="aord"></tbody></table></div></div>
+  <div class="apanel"><h2>Subscribers</h2><div class="otable"><table><thead><tr><th>Customer</th><th>Plan</th><th>Frequency</th><th>Status</th><th>Next delivery</th></tr></thead><tbody id="asubrows"></tbody></table></div></div>
+  <form id="setf" novalidate>
+   <div class="apanel"><h2>Promo codes</h2><div class="pcards" id="s-promos"></div></div>
+   <div class="apanel"><h2>Delivery and cart settings</h2><div class="setg"><label>Standard fee ($)<input id="s-std" type="number" min="0" step="0.01"></label><label>Express fee ($)<input id="s-exp" type="number" min="0" step="0.01"></label><label>Free Standard delivery from ($)<input id="s-free" type="number" min="0" step="0.01"></label><label>Subscribe &amp; save discount (%)<input id="s-sub" type="number" min="0" max="90" step="1"></label></div></div>
+   <div class="apanel"><h2>Products</h2><button type="button" class="mini" id="adAdd">+ Add product</button><div class="otable"><table><thead><tr><th>Product</th><th>Price ($)</th><th>Stock</th></tr></thead><tbody id="s-prods"></tbody></table></div></div>
    <p id="s-err" role="alert"></p><button class="mini" type="submit">Save changes</button></form>
  </div></section>
 

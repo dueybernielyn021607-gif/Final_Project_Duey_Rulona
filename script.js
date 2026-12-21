@@ -37,6 +37,7 @@ function route(){let r=location.hash.slice(1);if(!routes.includes(r))r=r?'notfou
  if(r!=='login'&&r!=='signup')afterLogin=null;
  if((r==='login'||r==='signup')&&mem.session){r=mem.session.admin?'admin':'dashboard';history.replaceState(null,'','#'+r)}
  if(r==='admin'&&!mem.session?.admin){r='login';history.replaceState(null,'','#login');info('Log in as admin to open that page.')}
+ if(mem.session?.admin&&r!=='admin'){r='admin';history.replaceState(null,'','#admin')}
  const site=siteRoutes.includes(r);
  $$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+r||(site&&v.id==='v-site')));
  $$('#nav a').forEach(a=>a.classList.toggle('on',(site||r==='track'||r==='subscriptions')&&a.getAttribute('href')==='#'+r));
@@ -65,7 +66,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){hide();$('#drawer')
 function renderAuth(){const a=$('#auth');
  document.body.classList.toggle('is-admin',!!mem.session?.admin);
  if(mem.session?.admin)$('#drawer').classList.remove('on');
- a.innerHTML=mem.session?.admin?'<button class="hbtn" data-go="admin">Admin</button>':mem.session?`<button class="hbtn" data-go="account">My Account</button> <button class="hbtn" data-go="dashboard">Dashboard</button>`:`<button class="hbtn" data-go="login">Log in</button>`}
+ a.innerHTML=mem.session?.admin?'<button class="hbtn" id="hlogout">Log out</button>':mem.session?`<button class="hbtn" data-go="account">My Account</button> <button class="hbtn" data-go="dashboard">Dashboard</button>`:`<button class="hbtn" data-go="login">Log in</button>`}
+document.addEventListener('click',e=>{if(e.target.closest('#hlogout'))doLogout()});
 const emailOk=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 $('#sform').addEventListener('submit',async e=>{e.preventDefault();
  const n=$('#sn').value.trim(),em=$('#se').value.trim().toLowerCase(),p=$('#sp').value,c=$('#sc').value,er=$('#serr');
@@ -88,7 +90,7 @@ $('#lform').addEventListener('submit',async e=>{e.preventDefault();
  success('Successfully logged in',()=>{const t=afterLogin||'dashboard';afterLogin=null;go(t)})});
 $('#forgot').onclick=()=>info('Password reset is not available in this demo. Create a new account instead.');
 const doLogout=()=>{mem.session=null;store.set('bb_session',null);store.set('bb_addr',null);$('#xf').reset();success('Logged out',()=>{go('home');route()})};
-$('#logout').onclick=$('#alogout').onclick=$('#adlogout').onclick=doLogout;
+$('#logout').onclick=$('#alogout').onclick=doLogout;
 
 /* Products + cart */
 function renderProducts(){const q=$('#q').value.toLowerCase(),s=$('#sort').value,c=$('#cat').value;
@@ -337,12 +339,17 @@ $('#asubs').addEventListener('click',e=>{const b=e.target.closest('[data-act]');
  saveSubs(id,s);if(act==='skip')info('Skipped. Your next delivery is '+fmtD(new Date(s.next))+'.')});
 
 /* Admin settings (saved in this browser) */
-const ALL_PROMOS=Object.keys(PROMOS),settings=store.get('bb_settings',null);
+const ALL_PROMOS={...PROMOS},settings=store.get('bb_settings',null);
 if(settings){SHIP.standard.fee=settings.std;SHIP.express.fee=settings.exp;FREE_OVER=settings.free;SUB_OFF=settings.sub/100;(settings.disabled||[]).forEach(c=>delete PROMOS[c])}
 $('#p-std').textContent=money(SHIP.standard.fee);$('#p-exp').textContent=money(SHIP.express.fee);$('#p-free').textContent=money(FREE_OVER);
 function renderAdmin(){renderOrderTable();
  $('#s-std').value=SHIP.standard.fee;$('#s-exp').value=SHIP.express.fee;$('#s-free').value=FREE_OVER;$('#s-sub').value=Math.round(SUB_OFF*100);
- $('#s-promos').innerHTML=ALL_PROMOS.map(c=>`<label class="chk"><input type="checkbox" value="${c}" ${PROMOS[c]?'checked':''}> Promo ${c} is on</label>`).join('');
+ const orders=getOrders().filter(Boolean);
+ $('#s-promos').innerHTML=Object.entries(ALL_PROMOS).map(([c,p])=>{const used=orders.filter(o=>o.promo===c),saved=used.reduce((t,o)=>t+num(o.discount),0);
+  return `<div class="pcard"><label><input type="checkbox" value="${c}" ${PROMOS[c]?'checked':''}> <b>${c}</b></label><span>${p.label}</span><small>Used on ${used.length} order${used.length===1?'':'s'}${saved?', '+money(saved)+' off in total':''}</small>${used.length?`<ul>${used.map(o=>`<li>${esc(String(o.contact?.name||o.customer))}, ${esc(String(o.ref))}</li>`).join('')}</ul>`:''}</div>`}).join('');
+ const subs=getSubs();
+ $('#asubrows').innerHTML=subs.length?subs.map(x=>{const pl=PLANS.find(p=>p.id===x.plan),u=mem.users.find(u=>u.email===x.customer);let next=x.next;while(!x.paused&&new Date(next)<new Date())next=nextDate(x.freq,next);
+  return `<tr><td>${esc(u?u.name:'')}<br><small>${esc(String(x.customer))}</small></td><td>${esc(pl?pl.name:String(x.plan))}</td><td>${FREQ[x.freq]||''}</td><td>${x.paused?'Paused':'Active'}</td><td>${x.paused?'None while paused':fmtD(new Date(next))}</td></tr>`}).join(''):'<tr><td colspan="5">No subscribers yet. Customers who subscribe show up here.</td></tr>';
  $('#s-prods').innerHTML=products.map(p=>`<tr><td>${esc(p.name)}</td><td><input type="number" min="0.01" step="0.01" value="${p.price}" data-price="${p.id}" aria-label="Price of ${esc(p.name)}"></td><td><input type="number" min="0" step="1" value="${p.stock}" data-stock="${p.id}" aria-label="Stock of ${esc(p.name)}"></td></tr>`).join('')}
 $('#setf').addEventListener('submit',e=>{e.preventDefault();if(!mem.session?.admin)return;
  const n=el=>el.value.trim()===''?NaN:+el.value,er=$('#s-err');
