@@ -21,12 +21,18 @@ function bottle(t){const shapes={pump:'<rect x="14" y="28" width="22" height="48
 
 /* Router */
 const routes=['home','about','products','contacts','login','signup','dashboard'];
+const siteRoutes=['home','about','products','contacts'];
 function route(){let r=location.hash.slice(1);if(!routes.includes(r))r='home';
  if(r==='dashboard'&&!mem.session){r='login';history.replaceState(null,'','#login');info('Please log in to open the dashboard.')}
  if((r==='login'||r==='signup')&&mem.session){r='dashboard';history.replaceState(null,'','#dashboard')}
- $$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+r));
- $$('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+r));
- renderAuth();if(r==='products')renderProducts();if(r==='dashboard')renderDash();window.scrollTo(0,0)}
+ const site=siteRoutes.includes(r);
+ $$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+r||(site&&v.id==='v-site')));
+ $$('#nav a').forEach(a=>a.classList.toggle('on',site&&a.getAttribute('href')==='#'+r));
+ renderAuth();if(site)renderProducts();if(r==='dashboard')renderDash();
+ if(site)document.getElementById(r).scrollIntoView({block:'start'});else window.scrollTo(0,0)}
+/* highlight the nav link of the section being read */
+const spy=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)$$('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-45% 0px -50% 0px'});
+siteRoutes.forEach(id=>spy.observe(document.getElementById(id)));
 window.addEventListener('hashchange',route);
 const go=r=>{location.hash=r};
 
@@ -104,8 +110,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-add],[data
  else if(t.dataset.dec){const id=t.dataset.dec;if(--mem.cart[id]<=0)delete mem.cart[id];saveCart()}
  else if(t.dataset.go)go(t.dataset.go)});
 $('#start').onclick=()=>go(mem.session?'dashboard':'signup');
-$('#logo').onclick=()=>go('home');
-$('#logo').onkeydown=e=>{if(e.key==='Enter')go('home')};
+const toTop=()=>{if(!location.hash||location.hash==='#home')window.scrollTo({top:0,behavior:'smooth'});else go('home')};
+$('#logo').onclick=toTop;
+$('#logo').onkeydown=e=>{if(e.key==='Enter')toTop()};
 $('#cform').addEventListener('submit',e=>{e.preventDefault();const er=$('#cerr');
  if(!$('#cn').value.trim()||!$('#cm').value.trim())return er.textContent='Enter your name and a message.';
  if(!emailOk($('#ce').value.trim()))return er.textContent='Enter a valid email address.';

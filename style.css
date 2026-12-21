@@ -1,9 +1,9 @@
-:root{--bg:#cdbcad;--dark:#4a2c2c;--cream:#f4e8df;--field:#fff6f0;--brown:#8b5e3c;--blue:#8fa0b8;--ink:#2a1410;--onDark:#fff;--rose:#8c5a5a;
+:root{--bg:#cdbcad;--grad:linear-gradient(180deg,#ecdccb 0%,#d8bfa6 30%,#c19f80 62%,#ad8566 100%);--dark:#4a2c2c;--cream:#f4e8df;--field:#fff6f0;--brown:#8b5e3c;--blue:#8fa0b8;--ink:#2a1410;--onDark:#fff;--rose:#8c5a5a;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#2b2220;--dark:#1b1010;--cream:#3a2c28;--field:#4a3a35;--brown:#b07a52;--blue:#52627a;--ink:#f6e9df;--rose:#6e4545}}
-:root[data-theme="dark"]{--bg:#2b2220;--dark:#1b1010;--cream:#3a2c28;--field:#4a3a35;--brown:#b07a52;--blue:#52627a;--ink:#f6e9df;--rose:#6e4545}
-*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:'Crimson Text',Georgia,serif;font-size:18px;min-height:100vh}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#2b2220;--grad:linear-gradient(180deg,#4a342b 0%,#33231e 45%,#221613 100%);--dark:#1b1010;--cream:#3a2c28;--field:#4a3a35;--brown:#b07a52;--blue:#52627a;--ink:#f6e9df;--rose:#6e4545}}
+:root[data-theme="dark"]{--bg:#2b2220;--grad:linear-gradient(180deg,#4a342b 0%,#33231e 45%,#221613 100%);--dark:#1b1010;--cream:#3a2c28;--field:#4a3a35;--brown:#b07a52;--blue:#52627a;--ink:#f6e9df;--rose:#6e4545}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px);min-height:100%}
+body{margin:0;background:var(--bg);background-image:var(--grad);background-repeat:no-repeat;color:var(--ink);font-family:'Crimson Text',Georgia,serif;font-size:18px;min-height:100vh}
 header{background:var(--dark);color:#fff;display:flex;align-items:center;gap:16px;padding:8px 18px;border-radius:0 0 28px 28px;position:sticky;top:0;z-index:5;flex-wrap:wrap}
 .logo{width:46px;height:46px;border-radius:50%;background:#fff;color:var(--dark);display:grid;place-items:center;font:800 24px 'Playfair Display',serif;cursor:pointer}
 nav{margin-left:auto;display:flex;gap:22px;flex-wrap:wrap}
@@ -51,8 +51,8 @@ h1{font-size:clamp(28px,4.5vw,40px);line-height:1.2}
 .dash h2{font-size:22px;margin:16px 0 8px}
 .rp{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
 .rp .prod{flex-direction:row;justify-content:space-between;text-align:left;color:#111}
-.drawer{position:fixed;right:0;top:0;bottom:0;width:min(360px,100%);background:var(--cream);transform:translateX(100%);transition:transform .3s;z-index:20;padding:20px;display:flex;flex-direction:column;box-shadow:-6px 0 20px #0005}
-.drawer.on{transform:none}.ci{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #0002}
+.drawer{position:fixed;right:0;top:0;bottom:0;width:min(360px,100%);background:var(--cream);transform:translateX(100%);visibility:hidden;transition:transform .3s,visibility .3s;z-index:20;padding:20px;display:flex;flex-direction:column}
+.drawer.on{transform:none;visibility:visible;box-shadow:-6px 0 20px #0005}.ci{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #0002}
 .ci span{flex:1}.ci button{border:0;background:var(--dark);color:#fff;border-radius:50%;width:24px;height:24px;cursor:pointer}
 .modal{position:fixed;inset:0;background:#0007;display:none;place-items:center;z-index:30}.modal.on{display:grid}
 .mbox{background:var(--cream);border-radius:22px;padding:22px 34px;text-align:center;min-width:240px;max-width:92vw}
@@ -72,3 +72,13 @@ h1{font-size:clamp(28px,4.5vw,40px);line-height:1.2}
 
 .logo{overflow:hidden;flex:none}
 .logo img{display:block;height:28px;width:auto;max-width:70%}
+
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+#v-site{max-width:none;padding:0}
+.sec{max-width:1100px;margin:0 auto;padding:56px 18px;scroll-margin-top:90px}
+#home{padding-top:24px}
+.sec h1{margin-bottom:14px}
+#home,#about,#contacts{min-height:calc(100vh - 84px)}
+#about,#contacts{display:flex;flex-direction:column;justify-content:center}
+
+.portrait img{-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
