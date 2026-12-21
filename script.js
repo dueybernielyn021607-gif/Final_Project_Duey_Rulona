@@ -1,11 +1,19 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const mem={users:store.get('bb_users',[]),session:store.get('bb_session',null),cart:store.get('bb_cart',{})};
-let products=store.get('bb_products',[
- {id:1,name:'Face Wash',price:10,old:12,t:'pump'},{id:2,name:'Primer',price:12,old:12,t:'jar'},
- {id:3,name:'Setting Spray',price:13,old:13,t:'spray'},{id:4,name:'Makeup Remover',price:11,old:12,t:'pump'},
- {id:5,name:'Skin Cleansing Solution',price:18,old:20,t:'tube'},{id:6,name:'Rose Lip Tint',price:15,old:15,t:'tube'},
- {id:7,name:'Glow Compact',price:20,old:24,t:'jar'},{id:8,name:'Night Repair Serum',price:26,old:30,t:'spray'}]);
+const CATEGORIES=['Cleanser','Skincare','Makeup','Lips'];
+const defaultProducts=[
+ {id:1,name:'Face Wash',category:'Cleanser',desc:'Gentle daily foaming wash for all skin types.',price:10,old:12,stock:25,t:'pump'},
+ {id:2,name:'Primer',category:'Makeup',desc:'Smooths skin and helps makeup last all day.',price:12,old:12,stock:18,t:'jar'},
+ {id:3,name:'Setting Spray',category:'Makeup',desc:'Light mist that locks makeup in place.',price:13,old:13,stock:3,t:'spray'},
+ {id:4,name:'Makeup Remover',category:'Cleanser',desc:'Removes makeup and sunscreen without stinging.',price:11,old:12,stock:30,t:'pump'},
+ {id:5,name:'Skin Cleansing Solution',category:'Cleanser',desc:'Micellar solution that cleans and soothes.',price:18,old:20,stock:12,t:'tube'},
+ {id:6,name:'Rose Lip Tint',category:'Lips',desc:'Sheer rosy color with a moisturizing finish.',price:15,old:15,stock:0,t:'tube'},
+ {id:7,name:'Glow Compact',category:'Makeup',desc:'Pressed powder with a soft, glowing finish.',price:20,old:24,stock:9,t:'jar'},
+ {id:8,name:'Night Repair Serum',category:'Skincare',desc:'Overnight serum for firmer, smoother skin.',price:26,old:30,stock:15,t:'spray'},
+ {id:9,name:'Hydrating Moisturizer',category:'Skincare',desc:'Lightweight cream that keeps skin soft for 24 hours.',price:22,old:22,stock:20,t:'jar'},
+ {id:10,name:'Velvet Lipstick',category:'Lips',desc:'Creamy color with a comfortable matte finish.',price:16,old:18,stock:6,t:'tube'}];
+let products=store.get('bb_products_v2',defaultProducts);
 const money=n=>'$'+n.toFixed(2);
 async function hash(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return btoa(s)}}
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -54,12 +62,15 @@ $('#forgot').onclick=()=>info('Password reset is not available in this demo. Cre
 $('#logout').onclick=()=>{mem.session=null;store.set('bb_session',null);success('Logged out',()=>{go('home');route()})};
 
 /* Products + cart */
-function renderProducts(){const q=$('#q').value.toLowerCase(),s=$('#sort').value;
- let l=products.filter(p=>p.name.toLowerCase().includes(q));
+function renderProducts(){const q=$('#q').value.toLowerCase(),s=$('#sort').value,c=$('#cat').value;
+ let l=products.filter(p=>(p.name+' '+p.category).toLowerCase().includes(q)&&(!c||p.category===c));
  if(s==='lo')l.sort((a,b)=>a.price-b.price);if(s==='hi')l.sort((a,b)=>b.price-a.price);if(s==='az')l.sort((a,b)=>a.name.localeCompare(b.name));
  $('#pgrid').innerHTML=l.length?l.map(cardHtml).join(''):'<p>No products match your search. Try a different word.</p>'}
-const cardHtml=p=>`<div class="prod">${bottle(p.t)}<h3>${esc(p.name)}</h3><div class="pr">${money(p.price)}${p.old>p.price?`<s>${money(p.old)}</s>`:''}</div><button data-add="${p.id}">Add to cart</button></div>`;
-function addCart(id){mem.cart[id]=(mem.cart[id]||0)+1;saveCart()}
+const stockLabel=p=>p.stock<=0?'<span class="stock out">Out of stock</span>':p.stock<=5?`<span class="stock low">Only ${p.stock} left</span>`:`<span class="stock">${p.stock} in stock</span>`;
+const cardHtml=p=>`<div class="prod">${bottle(p.t)}<span class="tag">${esc(p.category||'')}</span><h3>${esc(p.name)}</h3><p class="desc">${esc(p.desc||'')}</p><div class="pr">${money(p.price)}${p.old>p.price?`<s>${money(p.old)}</s>`:''}</div>${stockLabel(p)}<button data-add="${p.id}" ${p.stock<=0?'disabled':''}>${p.stock<=0?'Sold out':'Add to cart'}</button></div>`;
+function addCart(id){const p=products.find(x=>x.id==id);if(!p||p.stock<=0)return info('Sorry, this product is out of stock.');
+ if((mem.cart[id]||0)>=p.stock)return info('Only '+p.stock+' of this product available.');
+ mem.cart[id]=(mem.cart[id]||0)+1;saveCart()}
 function saveCart(){store.set('bb_cart',mem.cart);renderCart()}
 function renderCart(){let n=0,t=0;const rows=Object.entries(mem.cart).map(([id,q])=>{const p=products.find(x=>x.id==id);if(!p)return'';n+=q;t+=q*p.price;
  return `<div class="ci"><span>${esc(p.name)}<br><small>${money(p.price)}</small></span><button data-dec="${id}" aria-label="Remove one">−</button><b>${q}</b><button data-inc="${id}" aria-label="Add one">+</button></div>`}).join('');
@@ -69,7 +80,8 @@ $('#closeCart').onclick=()=>$('#drawer').classList.remove('on');
 $('#checkout').onclick=()=>{if(!Object.keys(mem.cart).length)return info('Your cart is empty.');
  if(!mem.session){$('#drawer').classList.remove('on');go('login');return info('Log in to check out.')}
  mem.cart={};saveCart();$('#drawer').classList.remove('on');success('Order placed successfully')};
-$('#q').oninput=$('#sort').onchange=renderProducts;
+$('#cat').innerHTML='<option value="">All categories</option>'+CATEGORIES.map(c=>`<option>${c}</option>`).join('');
+$('#q').oninput=$('#sort').onchange=$('#cat').onchange=renderProducts;
 
 /* Dashboard */
 const data={7:{products:[14210,'+48'],orders:[9820,'+71'],views:[33140,'+312'],cust:'48k',f:'3K+'},30:{products:[60455,'+203'],orders:[43965,'+302'],views:[148455,'+1,265'],cust:'105k',f:'15K+'},90:{products:[171200,'+640'],orders:[120380,'+910'],views:[402900,'+3,980'],cust:'260k',f:'41K+'}};
@@ -80,10 +92,10 @@ function renderDash(){$('#uname').textContent=mem.session?mem.session.name:'';co
  $('#rp').innerHTML=products.slice(-4).map(cardHtml).join('')}
 $('#range').onchange=renderDash;
 $('#dtheme').onclick=()=>{const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=dark?'light':'dark'};
-$('#addP').onclick=()=>show(`<h3>Add product</h3><input id="np" placeholder="Product name"><input id="npr" type="number" min="0" step="0.01" placeholder="Price"><div class="err" id="nerr" style="color:#b3261e;font:13px system-ui"></div><button class="ok" id="nsave">Save</button>`,()=>{
- $('#nsave').onclick=()=>{const n=$('#np').value.trim(),pr=parseFloat($('#npr').value);
-  if(!n||!(pr>0))return $('#nerr').textContent='Enter a name and a price above 0.';
-  products.push({id:Date.now(),name:n,price:pr,old:pr,t:['pump','jar','spray','tube'][products.length%4]});store.set('bb_products',products);hide();renderDash();success('Product added')}});
+$('#addP').onclick=()=>show(`<h3>Add product</h3><input id="np" placeholder="Product name"><input id="npr" type="number" min="0" step="0.01" placeholder="Price"><input id="nst" type="number" min="0" step="1" placeholder="Stock quantity"><select id="ncat" style="width:100%;padding:8px;border-radius:16px;margin:8px 0">${CATEGORIES.map(c=>`<option>${c}</option>`).join("")}</select><input id="nds" placeholder="Short description"><div class="err" id="nerr" style="color:#b3261e;font:13px system-ui"></div><button class="ok" id="nsave">Save</button>`,()=>{
+ $('#nsave').onclick=()=>{const n=$('#np').value.trim(),pr=parseFloat($('#npr').value),st=parseInt($('#nst').value,10);
+  if(!n||!(pr>0)||!(st>=0))return $('#nerr').textContent='Enter a name, a price above 0, and a stock quantity.';
+  products.push({id:Date.now(),name:n,category:$('#ncat').value,desc:$('#nds').value.trim(),price:pr,old:pr,stock:st,t:['pump','jar','spray','tube'][products.length%4]});store.set('bb_products_v2',products);hide();renderDash();success('Product added')}});
 
 /* Global clicks */
 document.addEventListener('click',e=>{const t=e.target.closest('[data-add],[data-inc],[data-dec],[data-go]');if(!t)return;
