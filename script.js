@@ -81,7 +81,7 @@ $('#sform').addEventListener('submit',async e=>{e.preventDefault();
  success('Successfully signed up',()=>go('login'))});
 $('#lform').addEventListener('submit',async e=>{e.preventDefault();
  const id=$('#lu').value.trim().toLowerCase(),p=$('#lp').value,er=$('#lerr');
- if(!id||!p)return er.textContent='Enter your email and password.';
+ if(!id||!p)return er.textContent='Enter your username or email and password.';
 
  if(id==='admin'){if(await hash(p)!==ADMIN_HASH)return er.textContent='Wrong admin password.';
   mem.session={name:'Admin',email:'admin',admin:true};store.set('bb_session',mem.session);er.textContent='';e.target.reset();afterLogin=null;return go('admin')}
@@ -229,6 +229,8 @@ $('#xf').addEventListener('submit',e=>{e.preventDefault();
  const pv0=phProv($('#xv').value);if(pv0)$('#xv').value=pv0;
  const bad=addrFields.concat(payFields()).filter(checkField);if(bad.length)return $('#'+bad[0].id).focus();
  if(!Object.keys(mem.cart).length)return info('Your cart is empty.');
+ const short=cartLines().find(l=>inCart(l.id)>l.p.stock);
+ if(short)return info('Only '+short.p.stock+' of '+short.p.name+' left. Please update your cart.');
  const a=Object.fromEntries(addrFields.map(f=>[f.id,$('#'+f.id).value.trim()]));
  store.set('bb_addr',{...(store.get('bb_addr',{})||{}),...a});
  const sub=subtotal(),fee=feeFor(m,sub),disc=discountFor(sub),when=etaText(m),ref='BB-'+Date.now().toString(36).toUpperCase();
@@ -241,6 +243,8 @@ $('#xf').addEventListener('submit',e=>{e.preventDefault();
   delivery:{method:SHIP[m].name,estimate:when,...(m==='pickup'?{pickupAt:PICKUP_LOCATION}:{address:{street:a.xs,city:a.xc,province:a.xv,postal:a.xz,country:'Philippines'}})},
   contact:{name:a.xn,phone:a.xp},payment:{method:PAY[pm],detail,demo:true}};
  const orders=store.get('bb_orders',[])||[];orders.unshift(order);if(!store.set('bb_orders',orders.slice(0,50)))return info('Your order could not be saved, so it was not placed. Allow site data or free up browser storage, then try again.');
+ order.items.forEach(i=>{const p=products.find(x=>x.id===i.id);if(p)p.stock=Math.max(0,p.stock-i.qty)});store.set('bb_products_v3',products);
+ addProductSubs(order);
  placing=true;setPromo('');$('#pcode').value='';mem.cart={};saveCart();placing=false;e.target.reset();shipMode='standard';payMode='cod';applyMode();applyPay();fillCities();go('products');
 
  const pk=m==='pickup',n=order.items.reduce((t,i)=>t+i.qty,0),first=a.xn.split(' ')[0];
@@ -310,16 +314,22 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-track]');i
 
 /* Subscriptions (demo: saved in this browser, nothing is charged or shipped) */
 const PLANS=[{id:'daily',name:'Daily Basics',off:.10,items:[1,9]},{id:'glow',name:'Glow Routine',off:.15,items:[1,8,9]},{id:'ritual',name:'Full Ritual',off:.20,items:[1,4,2,9,8]}];
-const FREQ={'2w':'Every 2 weeks','1m':'Monthly'};
+const FREQ={'2w':'Every 2 weeks','1m':'Monthly','30d':'Every 30 days','60d':'Every 60 days','90d':'Every 90 days'};
+/* a plan, or a single product bought with Subscribe & save (id like "p3") */
+function planOf(id,qty){const pl=PLANS.find(p=>p.id===id);if(pl)return pl;
+ const p=products.find(x=>'p'+x.id===id),q=qty||1;return p?{id,name:p.name+(q>1?' × '+q:''),off:SUB_OFF,items:Array(q).fill(p.id)}:null}
+function addProductSubs(o){o.items.filter(i=>i.subscribe).forEach(i=>{const plan='p'+i.id,freq=i.everyDays+'d';
+ const rest=getSubs().filter(s=>!(s.customer===o.customer&&s.plan===plan));
+ rest.push({customer:o.customer,plan,freq,qty:i.qty,next:nextDate(freq),paused:false});store.set('bb_subs',rest)})}
 const getSubs=()=>{const s=store.get('bb_subs',[]);return Array.isArray(s)?s:[]};
 const mySubs=()=>mem.session?getSubs().filter(s=>s.customer===mem.session.email).map(s=>{let next=s.next;while(!s.paused&&new Date(next)<new Date())next=nextDate(s.freq,next);return{...s,next}}):[];
 const subFreq=()=>$('input[name=sf]:checked').value;
-function nextDate(f,from){const d=from?new Date(from):new Date();if(f==='2w')d.setDate(d.getDate()+14);else{const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+1);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))}return d.toISOString()}
+function nextDate(f,from){const d=from?new Date(from):new Date();if(f.endsWith('d'))d.setDate(d.getDate()+parseInt(f,10));else if(f==='2w')d.setDate(d.getDate()+14);else{const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+1);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))}return d.toISOString()}
 function planInfo(pl){const list=pl.items.map(id=>products.find(p=>p.id===id)||defaultProducts.find(p=>p.id===id)),full=list.reduce((t,p)=>t+p.price,0);return{list,full,price:Math.round(full*(1-pl.off)*100)/100}}
 function renderSubs(){const mine=mySubs(),f=subFreq();
  $('#plans').innerHTML=PLANS.map(pl=>{const i=planInfo(pl),cur=mine.find(s=>s.plan===pl.id),same=cur&&cur.freq===f;
   return `<div class="plan"><h2>${pl.name}</h2><div class="pr">${money(i.price)} <s>${money(i.full)}</s></div><small>per delivery, ${Math.round(pl.off*100)}% off</small><ul>${i.list.map(p=>`<li>${esc(p.name)}</li>`).join('')}</ul><button class="mini" data-plan="${pl.id}" ${same?'disabled':''}>${same?'Subscribed':cur?'Change to '+FREQ[f].toLowerCase():'Subscribe'}</button></div>`}).join('');
- $('#mysubs').innerHTML=mine.length?'<h2>Your subscriptions</h2>'+mine.map(s=>{const pl=PLANS.find(p=>p.id===s.plan);return pl?`<div class="ocard msub"><span><b>${pl.name}</b>, ${FREQ[s.freq].toLowerCase()}, ${money(planInfo(pl).price)}<br><small>${s.paused?'Paused':'Next delivery: '+fmtD(new Date(s.next))}</small></span><button class="mini" data-unsub="${s.plan}">Cancel</button></div>`:''}).join(''):''}
+ $('#mysubs').innerHTML=mine.length?'<h2>Your subscriptions</h2>'+mine.map(s=>{const pl=planOf(s.plan,s.qty);return pl?`<div class="ocard msub"><span><b>${pl.name}</b>, ${FREQ[s.freq].toLowerCase()}, ${money(planInfo(pl).price)}<br><small>${s.paused?'Paused':'Next delivery: '+fmtD(new Date(s.next))}</small></span><button class="mini" data-unsub="${s.plan}">Cancel</button></div>`:''}).join(''):''}
 const saveSubs=(id,add)=>{const rest=getSubs().filter(s=>!(s.customer===mem.session.email&&s.plan===id));if(add)rest.push(add);store.set('bb_subs',rest);renderSubs();renderAccountSubs()};
 $('#sfreq').addEventListener('change',renderSubs);
 $('#v-subscriptions').addEventListener('click',e=>{const b=e.target.closest('[data-plan],[data-unsub]');if(!b)return;
@@ -329,7 +339,7 @@ $('#v-subscriptions').addEventListener('click',e=>{const b=e.target.closest('[da
  else confirmCancel(id)});
 function confirmCancel(id){show('<h3>Cancel this subscription?</h3><button class="ok" id="uyes">Cancel it</button><button class="lnk" id="uno">Keep it</button>',()=>{$('#uyes').onclick=()=>{hide();saveSubs(id)};$('#uno').onclick=hide})}
 function renderAccountSubs(){const mine=mySubs();
- $('#asubs').innerHTML=mine.length?mine.map(s=>{const pl=PLANS.find(p=>p.id===s.plan);if(!pl)return'';const b=(act,t)=>`<button type="button" class="mini" data-act="${act}" data-id="${s.plan}">${t}</button>`;
+ $('#asubs').innerHTML=mine.length?mine.map(s=>{const pl=planOf(s.plan,s.qty);if(!pl)return'';const b=(act,t)=>`<button type="button" class="mini" data-act="${act}" data-id="${s.plan}">${t}</button>`;
   return `<div class="ocard msub"><span><b>${pl.name}</b>, ${FREQ[s.freq].toLowerCase()}, ${money(planInfo(pl).price)}<br><small>${s.paused?'Paused. No deliveries until you resume.':'Next delivery: '+fmtD(new Date(s.next))}</small></span><span class="sacts">${s.paused?b('resume','Resume'):b('pause','Pause')+b('skip','Skip next delivery')}${b('cancel','Cancel')}</span></div>`}).join(''):'<div class="ocard"><p>You have no subscriptions.</p><button type="button" class="mini" data-go="subscriptions">See plans</button></div>'}
 $('#asubs').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!mem.session)return;
  const {act,id}=b.dataset,s=mySubs().find(x=>x.plan===id);if(!s)return;
@@ -349,7 +359,7 @@ function renderAdmin(){renderOrderTable();
  $('#s-promos').innerHTML=Object.entries(ALL_PROMOS).map(([c,p])=>{const used=orders.filter(o=>o.promo===c),saved=used.reduce((t,o)=>t+num(o.discount),0);
   return `<div class="pcard"><label><input type="checkbox" value="${c}" ${PROMOS[c]?'checked':''}> <b>${c}</b></label><span>${p.label}</span><small>Used on ${used.length} order${used.length===1?'':'s'}${saved?', '+money(saved)+' off in total':''}</small>${used.length?`<ul>${used.map(o=>`<li>${esc(String(o.contact?.name||o.customer))}, ${esc(String(o.ref))}</li>`).join('')}</ul>`:''}</div>`}).join('');
  const subs=getSubs();
- $('#asubrows').innerHTML=subs.length?subs.map(x=>{const pl=PLANS.find(p=>p.id===x.plan),u=mem.users.find(u=>u.email===x.customer);let next=x.next;while(!x.paused&&new Date(next)<new Date())next=nextDate(x.freq,next);
+ $('#asubrows').innerHTML=subs.length?subs.map(x=>{const pl=planOf(x.plan,x.qty),u=mem.users.find(u=>u.email===x.customer);let next=x.next;while(!x.paused&&new Date(next)<new Date())next=nextDate(x.freq,next);
   return `<tr><td>${esc(u?u.name:'')}<br><small>${esc(String(x.customer))}</small></td><td>${esc(pl?pl.name:String(x.plan))}</td><td>${FREQ[x.freq]||''}</td><td>${x.paused?'Paused':'Active'}</td><td>${x.paused?'None while paused':fmtD(new Date(next))}</td></tr>`}).join(''):'<tr><td colspan="5">No subscribers yet. Customers who subscribe show up here.</td></tr>';
  $('#s-prods').innerHTML=products.map(p=>`<tr><td>${esc(p.name)}</td><td><input type="number" min="0.01" step="0.01" value="${p.price}" data-price="${p.id}" aria-label="Price of ${esc(p.name)}"></td><td><input type="number" min="0" step="1" value="${p.stock}" data-stock="${p.id}" aria-label="Stock of ${esc(p.name)}"></td></tr>`).join('')}
 $('#setf').addEventListener('submit',e=>{e.preventDefault();if(!mem.session?.admin)return;
@@ -407,11 +417,11 @@ $('#arevs').addEventListener('click',e=>{const b=e.target.closest('[data-del]');
  show('<h3>Delete this review?</h3><button class="ok" id="dyes">Delete</button><button class="lnk" id="dno">Keep it</button>',()=>{$('#dno').onclick=hide;$('#dyes').onclick=()=>{store.set('bb_reviews',getReviews().filter(r=>r.id!==b.dataset.del));hide();renderAdminReviews()}})});
 
 /* Dashboard */
-const data={7:{products:[14210,'+48'],orders:[9820,'+71'],views:[33140,'+312'],cust:'48k',f:'3K+'},30:{products:[60455,'+203'],orders:[43965,'+302'],views:[148455,'+1,265'],cust:'105k',f:'15K+'},90:{products:[171200,'+640'],orders:[120380,'+910'],views:[402900,'+3,980'],cust:'260k',f:'41K+'}};
+const data={7:{products:[14210,'+48'],orders:[9820,'+71'],views:[33140,'+312'],cust:'48k',seg:['24k','15k','9k'],f:'3K+'},30:{products:[60455,'+203'],orders:[43965,'+302'],views:[148455,'+1,265'],cust:'105k',seg:['52k','33k','20k'],f:'15K+'},90:{products:[171200,'+640'],orders:[120380,'+910'],views:[402900,'+3,980'],cust:'260k',seg:['128k','82k','50k'],f:'41K+'}};
 function countUp(el,to){const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/800);el.textContent=Math.round(to*k).toLocaleString();if(k<1)requestAnimationFrame(f)})(t0)}
 function renderDash(){$('#addP').hidden=!mem.session?.admin;$('#uname').textContent=mem.session?mem.session.name:'';const d=data[$('#range').value];
  $$('[data-k]').forEach(el=>{countUp(el,d[el.dataset.k][0]);$(`[data-d="${el.dataset.k}"]`).textContent=d[el.dataset.k][1]});
- $('#ctotal').textContent=d.cust;$('#fcount').textContent=d.f;$$('.bar i').forEach(b=>{b.textContent=d.cust;b.style.width='0';requestAnimationFrame(()=>requestAnimationFrame(()=>b.style.width=b.dataset.w+'%'))});
+ $('#ctotal').textContent=d.cust;$('#fcount').textContent=d.f;$$('.bar i').forEach((b,i)=>{b.textContent=d.seg[i];b.style.width='0';requestAnimationFrame(()=>requestAnimationFrame(()=>b.style.width=b.dataset.w+'%'))});
  $('#rp').innerHTML=products.slice(-4).map(cardHtml).join('')}
 function renderOrderTable(){const all=getOrders().filter(Boolean);
  $('#aord').innerHTML=all.length?all.map(o=>{const ref=esc(String(o.ref||'')),now=orderStatus(o),c=o.contact||{};
