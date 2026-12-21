@@ -11,7 +11,7 @@
 <body>
 <header>
  <div class="logo" id="logo" role="button" tabindex="0" aria-label="Blossom Beauty home"><img src="images/logo.png" alt="Blossom Beauty logo" width="139" height="200"></div>
- <nav id="nav"><a href="#home">Home</a><a href="#about">About</a><a href="#products">Products</a><a href="#contacts">Contacts</a></nav>
+ <nav id="nav"><a href="#home">Home</a><a href="#about">About</a><a href="#products">Products</a><a href="#contacts">Contacts</a><a href="#track">Track Order</a></nav>
  <span id="auth"></span>
  <button class="hbtn cartbtn" id="cartBtn" aria-label="Open cart">Cart <b id="cc">0</b> 🛒</button>
 </header>
@@ -131,6 +131,13 @@
    <button class="go" type="submit">Place order</button><small><a href="#products">← Back to products</a></small></form>
   <aside class="card xsumcard" aria-label="Order summary"><h2>Order summary</h2><div id="xsum"></div><button type="button" class="lnk" id="xedit">Edit cart</button></aside>
  </div></section>
+
+<section class="view" id="v-track">
+ <form class="card" id="tform" novalidate><h2>Track Order</h2>
+  <div class="fld"><label for="tn">Order number</label><input id="tn" placeholder="BB-XXXXXXXX" autocomplete="off" autocapitalize="characters" aria-describedby="terr"></div>
+  <div class="err" id="terr" role="alert"></div><button class="go" type="submit">Track order</button></form>
+ <div class="card tres" id="tres" aria-live="polite" hidden></div>
+</section>
 
 <section class="view" id="v-account">
  <h1>My Account</h1>

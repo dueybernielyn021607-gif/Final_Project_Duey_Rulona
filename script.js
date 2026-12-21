@@ -24,7 +24,7 @@ const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&q
 function bottle(t){const shapes={pump:'<rect x="14" y="28" width="22" height="48" rx="8" fill="#fff"/><rect x="21" y="12" width="8" height="18" fill="#ddd"/><rect x="21" y="10" width="18" height="5" rx="2" fill="#ccc"/>',jar:'<rect x="8" y="42" width="34" height="34" rx="8" fill="#fff"/><rect x="8" y="34" width="34" height="10" rx="3" fill="#ccc"/>',spray:'<rect x="14" y="30" width="22" height="46" rx="6" fill="#fff"/><rect x="19" y="14" width="12" height="18" rx="3" fill="#ddd"/>',tube:'<path d="M16 20h18l3 56H13z" fill="#fff"/><rect x="18" y="10" width="14" height="12" rx="2" fill="#bbb"/>'};return `<svg width="54" height="84" viewBox="0 0 50 84" aria-hidden="true">${shapes[t]||shapes.jar}</svg>`}
 
 /* Router */
-const routes=['home','about','products','contacts','login','signup','dashboard','checkout','account'];
+const routes=['home','about','products','contacts','login','signup','dashboard','checkout','account','track'];
 const siteRoutes=['home','about','products','contacts'];
 function route(){let r=location.hash.slice(1);if(!routes.includes(r))r='home';
  if(r==='dashboard'&&!mem.session){r='login';history.replaceState(null,'','#login');info('Please log in to open the dashboard.')}
@@ -36,10 +36,11 @@ function route(){let r=location.hash.slice(1);if(!routes.includes(r))r='home';
  if((r==='login'||r==='signup')&&mem.session){r='dashboard';history.replaceState(null,'','#dashboard')}
  const site=siteRoutes.includes(r);
  $$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+r||(site&&v.id==='v-site')));
- $$('#nav a').forEach(a=>a.classList.toggle('on',site&&a.getAttribute('href')==='#'+r));
+ $$('#nav a').forEach(a=>a.classList.toggle('on',(site||r==='track')&&a.getAttribute('href')==='#'+r));
  renderAuth();if(site)renderProducts();if(r==='dashboard')renderDash();
  if(r==='checkout'){renderCheckout();prefillCheckout()}
  if(r==='account')renderAccount();
+ if(r==='track')renderTrack();
  const target=site&&document.getElementById(r);if(target)target.scrollIntoView({block:'start'});else window.scrollTo(0,0)}
 /* highlight the nav link of the section being read */
 const spy=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)$$('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-45% 0px -50% 0px'});
@@ -236,7 +237,7 @@ const num=x=>+x||0;
 function orderHtml(o,open){const d=o.delivery||{},ad=d.address,p=o.payment||{},c=o.contact||{};
  const items=(o.items||[]).map(i=>`<li><span>${num(i.qty)} × ${esc(String(i.name||''))}${i.subscribe?` <em class="subtag">Subscribe &amp; save</em> <small>every ${num(i.everyDays)||30} days</small>`:''}</span><b>${money(num(i.qty)*num(i.price))}</b></li>`).join('');
  const where=ad?`${esc(String(ad.street||''))}, ${esc(String(ad.city||''))}, ${esc(String(ad.province||''))} ${esc(String(ad.postal||''))}, ${esc(String(ad.country||'Philippines'))}`:esc(String(d.pickupAt||''));
- return `<details class="ocard"${open?' open':''}><summary><span class="oref">${esc(String(o.ref||''))}</span><span class="odate">${esc(fmtDT(o.placedAt))}</span><span class="otot">${money(num(o.total))}</span><em class="ost">${esc(String(o.status||''))}</em></summary>
+ return `<details class="ocard"${open?' open':''}><summary><span class="oref">${esc(String(o.ref||''))}</span><span class="odate">${esc(fmtDT(o.placedAt))}</span><span class="otot">${money(num(o.total))}</span><em class="ost">${esc(orderStatus(o))}</em></summary>
   <ul class="oitems">${items}</ul>
   <div class="oline"><span>Subtotal</span><b>${money(num(o.subtotal))}</b></div>
   <div class="oline"><span>Delivery fee</span><b>${num(o.deliveryFee)?money(num(o.deliveryFee)):'Free'}</b></div>
@@ -244,7 +245,7 @@ function orderHtml(o,open){const d=o.delivery||{},ad=d.address,p=o.payment||{},c
   <dl class="cdet"><dt>${ad?'Deliver to':'Pick up at'}</dt><dd>${where}</dd>
    <dt>Method</dt><dd>${esc(String(d.method||''))}</dd><dt>Estimate</dt><dd>${esc(String(d.estimate||''))}</dd>
    <dt>Payment</dt><dd>${esc(String(p.method||''))}${p.detail?' ('+esc(String(p.detail))+')':''}${p.demo?' · Demo payment':''}</dd>
-   <dt>Contact</dt><dd>${esc(String(c.name||''))}, ${esc(String(c.phone||''))}</dd></dl></details>`}
+   <dt>Contact</dt><dd>${esc(String(c.name||''))}, ${esc(String(c.phone||''))}</dd></dl><button type="button" class="mini" data-track="${esc(String(o.ref||''))}">Track order</button></details>`}
 function renderAccount(){if(!mem.session)return;
  const mine=getOrders().filter(o=>o&&o.customer===mem.session.email);
  $('#an').textContent=mem.session.name;$('#ae').textContent=mem.session.email;$('#ac').textContent=mine.length;
@@ -252,6 +253,29 @@ function renderAccount(){if(!mem.session)return;
  $('#asaved').innerHTML=a.xs?`<h3>Saved address</h3><p class="asv">${esc(a.xn||'')}<br>${esc(a.xs)}, ${esc(a.xc||'')}, ${esc(a.xv||'')} ${esc(a.xz||'')}, Philippines</p><button type="button" class="lnk" id="aclr">Remove saved address</button>`:'';
  const clr=$('#aclr');if(clr)clr.onclick=()=>{store.set('bb_addr',null);renderAccount()};
  $('#aorders').innerHTML=mine.length?mine.map((o,i)=>orderHtml(o,i===0)).join(''):'<div class="ocard oempty"><p>You have no orders yet.</p><button class="cta" type="button" data-go="products" style="font-size:18px;padding:8px 26px">Browse products</button></div>'}
+
+/* Track Order. Demo only: there is no courier, so the status is worked out from the time since the order was placed. */
+/* hours of business days (weekends and PH holidays don't count) before each step is reached */
+const STEPS=['Placed','Packed','Shipped','Out for delivery','Delivered'];
+const STEP_HOURS={Standard:[0,8,24,64,72],Express:[0,3,8,20,24],'Store pickup':[0,8,24]};
+const stepsFor=o=>(o.delivery||{}).method==='Store pickup'?['Placed','Packed','Ready for pickup']:STEPS;
+function bizHours(iso){let t=new Date(iso).getTime(),h=0;const now=Date.now();
+ while(t+36e5<=now&&h<200){t+=36e5;const d=new Date(t),w=d.getDay();if(w!==0&&w!==6&&!HOLIDAYS.includes((d.getMonth()+1)+'-'+d.getDate()))h++}return h}
+function stepIndex(o){const need=STEP_HOURS[(o.delivery||{}).method]||STEP_HOURS.Standard,h=bizHours(o.placedAt)||0;return need.filter(n=>h>=n).length-1}
+const orderStatus=o=>stepsFor(o)[stepIndex(o)];
+let trackRef='';
+function showTrack(){const ref=$('#tn').value.trim().toUpperCase(),box=$('#tres'),er=$('#terr');
+ box.hidden=true;er.textContent='';
+ if(!ref)return er.textContent='Enter your order number.';
+ const o=getOrders().find(x=>x&&String(x.ref).toUpperCase()===ref);
+ if(!o)return er.textContent='No order with that number on this device. Check the number and try again.';
+ const d=o.delivery||{},at=stepIndex(o),steps=stepsFor(o),done=at===steps.length-1;
+ box.innerHTML=`<h3>${esc(steps[at])}</h3><p class="asv">Order ${esc(String(o.ref))}, placed ${esc(fmtDT(o.placedAt))}${done?'':`<br>${d.method==='Store pickup'?'Ready for pickup':'Estimated delivery'}: ${esc(String(d.estimate||'').replace(/^(Ready for pickup|Estimated delivery) /,''))}`}</p>
+  <ol class="tsteps">${steps.map((s,i)=>`<li class="${i<at||done?'done':i===at?'now':''}"${i===at?' aria-current="step"':''}><span>${s}</span></li>`).join('')}</ol><p class="asv">Demo tracking: the status updates over time.</p>`;
+ box.hidden=false}
+function renderTrack(){if(trackRef){$('#tn').value=trackRef;trackRef=''}if($('#tn').value)showTrack();else{$('#tres').hidden=true;$('#terr').textContent=''}}
+$('#tform').addEventListener('submit',e=>{e.preventDefault();showTrack()});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-track]');if(t){trackRef=t.dataset.track;go('track')}});
 
 /* Dashboard */
 const data={7:{products:[14210,'+48'],orders:[9820,'+71'],views:[33140,'+312'],cust:'48k',f:'3K+'},30:{products:[60455,'+203'],orders:[43965,'+302'],views:[148455,'+1,265'],cust:'105k',f:'15K+'},90:{products:[171200,'+640'],orders:[120380,'+910'],views:[402900,'+3,980'],cust:'260k',f:'41K+'}};

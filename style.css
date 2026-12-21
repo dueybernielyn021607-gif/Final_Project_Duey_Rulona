@@ -1442,3 +1442,14 @@ h1 {
     grid-template-columns: 1fr;
   }
 }
+/* track order */
+.tres h3 { font-size: 26px; margin-bottom: 4px; }
+.tsteps { list-style: none; margin: 18px 0; padding: 0; }
+.tsteps li { position: relative; display: flex; align-items: center; gap: 14px; min-height: 52px; font: 15px system-ui,sans-serif; }
+.tsteps li::before { content: ""; width: 24px; height: 24px; flex: none; border-radius: 50%; border: 2px solid var(--brown); background: var(--field); display: grid; place-items: center; z-index: 1; }
+.tsteps li:not(:last-child)::after { content: ""; position: absolute; left: 11px; top: 26px; height: 52px; width: 2px; background: #8b5e3c55; }
+.tsteps li.done::before { content: "✓"; background: var(--brown); color: #fff; }
+.tsteps li.done::after { background: var(--brown)!important; }
+.tsteps li.now { font-weight: 700; }
+.tsteps li.now::before { border-width: 7px; }
+.ocard .mini { margin-top: 4px; }
