@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blossom Beauty</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Playfair+Display:wght@600;800&family=Crimson+Text:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+ <div class="logo" id="logo" role="button" tabindex="0" aria-label="Home">B</div>
+ <nav id="nav"><a href="#home">Home</a><a href="#about">About</a><a href="#products">Products</a><a href="#contacts">Contacts</a></nav>
+ <span id="auth"></span>
+ <button class="hbtn cartbtn" id="cartBtn" aria-label="Open cart">Cart <b id="cc">0</b> 🛒</button>
+</header>
+
+<section class="view" id="v-home">
+ <div class="hero">
+  <div class="portrait" aria-hidden="true"><svg viewBox="0 0 200 250" width="100%"><path d="M0 250V215q30-35 70-45v-25h60v25q40 10 70 45v35z" fill="#c58f6b"/><ellipse cx="100" cy="95" rx="48" ry="62" fill="#e8b999"/><path d="M52 90q-4-70 48-72 52 2 48 72-14-40-48-42-34 2-48 42z" fill="#3a2418"/><ellipse cx="82" cy="95" rx="7" ry="3" fill="#6d8c86"/><ellipse cx="118" cy="95" rx="7" ry="3" fill="#6d8c86"/><path d="M84 132q16 10 32 0-16 6-32 0z" fill="#b8665c"/></svg></div>
+  <div>
+   <p class="script">Pro-Age Cosmetics</p><h1>That Heal Instead of Hiding.</h1>
+   <p>Makeup is an artistic expression of self-love. And while no act grounded in love should ever require justification, you may be looking to put words to your affinity for beautiful cosmetics. Whether it's the grounding ritual of layering products or the emotionally transformative effects of a great lipstick, we get what it's all about. We, too, recognize the magic in every tube, compact, and palette.</p>
+   <button class="cta" id="start">Get Started</button>
+  </div>
+ </div>
+</section>
+
+<section class="view" id="v-about"><h1>About Blossom Beauty</h1><p style="max-width:62ch;line-height:1.5">We make pro-age skincare and cosmetics that care for skin first. Every formula is built around gentle ingredients, so a routine feels like a ritual rather than a cover-up. Browse the catalog, add what you like to your cart, and check out in a few taps.</p></section>
+
+<section class="view" id="v-products"><h1>Products</h1>
+ <div class="tools"><input id="q" placeholder="Search products" aria-label="Search products"><select id="sort" aria-label="Sort"><option value="">Sort: default</option><option value="lo">Price: low to high</option><option value="hi">Price: high to low</option><option value="az">Name A–Z</option></select></div>
+ <div class="pgrid" id="pgrid"></div></section>
+
+<section class="view" id="v-contacts"><h1>Contacts</h1>
+ <form class="card" id="cform" novalidate style="margin-left:0"><input id="cn" placeholder="Your name"><input id="ce" placeholder="Email"><input id="cm" placeholder="Message"><div class="err" id="cerr"></div><button class="go" type="submit">Send message</button></form></section>
+
+<section class="view" id="v-login">
+ <form class="card" id="lform" novalidate><h2>Log in</h2>
+  <input id="lu" placeholder="Mobile number, username or email" autocomplete="username"><input id="lp" type="password" placeholder="Password" autocomplete="current-password">
+  <button type="button" class="lnk f" id="forgot">Forgot your password?</button><div class="err" id="lerr"></div>
+  <button class="go" type="submit">Log in</button><small>Don't have an account? <a href="#signup">Sign up</a></small></form></section>
+
+<section class="view" id="v-signup">
+ <form class="card" id="sform" novalidate><h2>Sign up</h2>
+  <input id="sn" placeholder="Full Name" autocomplete="name"><input id="se" placeholder="Email" autocomplete="email"><input id="sp" type="password" placeholder="Password" autocomplete="new-password"><input id="sc" type="password" placeholder="Confirm Password" autocomplete="new-password">
+  <div class="err" id="serr"></div><button class="go" type="submit">Sign up</button><small>Already have an account? <a href="#login">Log in</a></small></form></section>
+
+<section class="view" id="v-dashboard">
+ <div class="dash">
+  <div class="dtop"><button class="ic" data-go="home" title="Home">🏠</button><button class="ic" data-go="products" title="Products">🛍</button><button class="ic" id="dcart" title="Cart">🛒</button><button class="ic" id="dtheme" title="Toggle theme">◐</button>
+   <span class="sp"></span><b id="uname"></b><button class="ic" id="logout" title="Log out">⎋</button></div>
+  <div class="drow">
+   <div class="cust"><h3>Customer</h3>
+    <div class="bar"><i style="background:#8c5a5a" data-w="82">105k</i>Current</div><div class="bar"><i style="background:#d41f1f" data-w="64">105k</i>New</div><div class="bar"><i style="background:#143a28" data-w="48">105k</i>Integrated</div>
+    <div style="background:#e5e0e0;color:#000;border-radius:14px;padding:6px 20px;font:700 16px 'Crimson Text',serif;margin-top:10px"><span id="ctotal">105k</span> Total</div></div>
+   <div class="feat"><svg width="130" height="150" viewBox="0 0 130 150" aria-hidden="true"><rect x="10" y="30" width="30" height="100" rx="8" fill="#fff" transform="rotate(-14 25 80)"/><rect x="60" y="40" width="42" height="100" rx="14" fill="#f4f4f4"/><rect x="72" y="14" width="18" height="30" rx="4" fill="#ddd"/></svg>
+    <div><h3 id="fname">Skin Cleansing Solution</h3><div>Blossom Beauty</div><div class="cnt">Selling Count<b id="fcount">15K+</b></div></div></div>
+  </div>
+  <h2>Sales Overview</h2>
+  <div class="stats"><div class="stat"><span class="si">🛍</span><div>Total Products<b><span data-k="products">0</span><em data-d="products"></em></b></div></div>
+   <div class="stat"><span class="si">🛒</span><div>Total Orders<b><span data-k="orders">0</span><em data-d="orders"></em></b></div></div>
+   <div class="stat"><span class="si">👁</span><div>Total Views<b><span data-k="views">0</span><em data-d="views"></em></b></div></div></div>
+  <div style="display:flex;align-items:center;gap:10px;margin-top:6px"><h2 style="margin-right:auto">Recent Products</h2>
+   <select id="range" class="ic" style="width:auto;padding:0 10px" aria-label="Date range"><option value="30">Last 30 Days</option><option value="7">Last 7 Days</option><option value="90">Last 90 Days</option></select>
+   <button class="mini" id="addP">+ Add</button></div>
+  <div class="rp" id="rp"></div>
+ </div></section>
+
+<aside class="drawer" id="drawer" aria-label="Cart"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Your cart</h2><button class="mini" id="closeCart">Close</button></div>
+ <div id="citems" style="flex:1;overflow:auto"></div><div style="font:800 20px 'Playfair Display',serif;margin:10px 0">Total: <span id="ctot">$0.00</span></div><button class="cta" style="width:100%;margin:0;font-size:20px" id="checkout">Checkout</button></aside>
+
+<div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+
+<script src="script.js"></script>
+</body>
+</html>

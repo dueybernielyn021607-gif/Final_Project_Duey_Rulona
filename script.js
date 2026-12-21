@@ -1,0 +1,102 @@
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const mem={users:store.get('bb_users',[]),session:store.get('bb_session',null),cart:store.get('bb_cart',{})};
+let products=store.get('bb_products',[
+ {id:1,name:'Face Wash',price:10,old:12,t:'pump'},{id:2,name:'Primer',price:12,old:12,t:'jar'},
+ {id:3,name:'Setting Spray',price:13,old:13,t:'spray'},{id:4,name:'Makeup Remover',price:11,old:12,t:'pump'},
+ {id:5,name:'Skin Cleansing Solution',price:18,old:20,t:'tube'},{id:6,name:'Rose Lip Tint',price:15,old:15,t:'tube'},
+ {id:7,name:'Glow Compact',price:20,old:24,t:'jar'},{id:8,name:'Night Repair Serum',price:26,old:30,t:'spray'}]);
+const money=n=>'$'+n.toFixed(2);
+async function hash(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return btoa(s)}}
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function bottle(t){const shapes={pump:'<rect x="14" y="28" width="22" height="48" rx="8" fill="#fff"/><rect x="21" y="12" width="8" height="18" fill="#ddd"/><rect x="21" y="10" width="18" height="5" rx="2" fill="#ccc"/>',jar:'<rect x="8" y="42" width="34" height="34" rx="8" fill="#fff"/><rect x="8" y="34" width="34" height="10" rx="3" fill="#ccc"/>',spray:'<rect x="14" y="30" width="22" height="46" rx="6" fill="#fff"/><rect x="19" y="14" width="12" height="18" rx="3" fill="#ddd"/>',tube:'<path d="M16 20h18l3 56H13z" fill="#fff"/><rect x="18" y="10" width="14" height="12" rx="2" fill="#bbb"/>'};return `<svg width="54" height="84" viewBox="0 0 50 84" aria-hidden="true">${shapes[t]||shapes.jar}</svg>`}
+
+/* Router */
+const routes=['home','about','products','contacts','login','signup','dashboard'];
+function route(){let r=location.hash.slice(1);if(!routes.includes(r))r='home';
+ if(r==='dashboard'&&!mem.session){r='login';history.replaceState(null,'','#login');info('Please log in to open the dashboard.')}
+ if((r==='login'||r==='signup')&&mem.session){r='dashboard';history.replaceState(null,'','#dashboard')}
+ $$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+r));
+ $$('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+r));
+ renderAuth();if(r==='products')renderProducts();if(r==='dashboard')renderDash();window.scrollTo(0,0)}
+window.addEventListener('hashchange',route);
+const go=r=>{location.hash=r};
+
+/* Modal */
+function show(html,bind){$('#mbox').innerHTML=html;$('#modal').classList.add('on');bind&&bind();const f=$('#mbox button,#mbox input');f&&f.focus()}
+function hide(){$('#modal').classList.remove('on')}
+function success(msg,cb){show(`<h3>${esc(msg||'Successfully')}</h3><button class="ok" id="okb">OK</button>`,()=>$('#okb').onclick=()=>{hide();cb&&cb()})}
+function info(msg){show(`<h3>${esc(msg)}</h3><button class="ok" id="okb">OK</button>`,()=>$('#okb').onclick=hide)}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')hide()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){hide();$('#drawer').classList.remove('on')}});
+
+/* Auth */
+function renderAuth(){const a=$('#auth');
+ a.innerHTML=mem.session?`<button class="hbtn" data-go="dashboard">Dashboard</button>`:`<button class="hbtn" data-go="login">Log in</button>`}
+const emailOk=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+$('#sform').addEventListener('submit',async e=>{e.preventDefault();
+ const n=$('#sn').value.trim(),em=$('#se').value.trim().toLowerCase(),p=$('#sp').value,c=$('#sc').value,er=$('#serr');
+ if(!n||!em||!p||!c)return er.textContent='Fill in every field.';
+ if(!emailOk(em))return er.textContent='Enter a valid email address.';
+ if(p.length<6)return er.textContent='Password needs at least 6 characters.';
+ if(p!==c)return er.textContent='Passwords do not match.';
+ if(mem.users.some(u=>u.email===em))return er.textContent='That email already has an account. Log in instead.';
+ mem.users.push({name:n,email:em,pw:await hash(p)});store.set('bb_users',mem.users);er.textContent='';e.target.reset();
+ success('Successfully signed up',()=>go('login'))});
+$('#lform').addEventListener('submit',async e=>{e.preventDefault();
+ const id=$('#lu').value.trim().toLowerCase(),p=$('#lp').value,er=$('#lerr');
+ if(!id||!p)return er.textContent='Enter your email and password.';
+ const u=mem.users.find(x=>x.email===id||x.name.toLowerCase()===id);
+ if(!u||u.pw!==await hash(p))return er.textContent='Wrong email or password. Check them and try again.';
+ mem.session={name:u.name,email:u.email};store.set('bb_session',mem.session);er.textContent='';e.target.reset();
+ success('Successfully logged in',()=>go('dashboard'))});
+$('#forgot').onclick=()=>info('Password reset is not available in this demo. Create a new account instead.');
+$('#logout').onclick=()=>{mem.session=null;store.set('bb_session',null);success('Logged out',()=>{go('home');route()})};
+
+/* Products + cart */
+function renderProducts(){const q=$('#q').value.toLowerCase(),s=$('#sort').value;
+ let l=products.filter(p=>p.name.toLowerCase().includes(q));
+ if(s==='lo')l.sort((a,b)=>a.price-b.price);if(s==='hi')l.sort((a,b)=>b.price-a.price);if(s==='az')l.sort((a,b)=>a.name.localeCompare(b.name));
+ $('#pgrid').innerHTML=l.length?l.map(cardHtml).join(''):'<p>No products match your search. Try a different word.</p>'}
+const cardHtml=p=>`<div class="prod">${bottle(p.t)}<h3>${esc(p.name)}</h3><div class="pr">${money(p.price)}${p.old>p.price?`<s>${money(p.old)}</s>`:''}</div><button data-add="${p.id}">Add to cart</button></div>`;
+function addCart(id){mem.cart[id]=(mem.cart[id]||0)+1;saveCart()}
+function saveCart(){store.set('bb_cart',mem.cart);renderCart()}
+function renderCart(){let n=0,t=0;const rows=Object.entries(mem.cart).map(([id,q])=>{const p=products.find(x=>x.id==id);if(!p)return'';n+=q;t+=q*p.price;
+ return `<div class="ci"><span>${esc(p.name)}<br><small>${money(p.price)}</small></span><button data-dec="${id}" aria-label="Remove one">−</button><b>${q}</b><button data-inc="${id}" aria-label="Add one">+</button></div>`}).join('');
+ $('#cc').textContent=n;$('#ctot').textContent=money(t);$('#citems').innerHTML=rows||'<p>Your cart is empty. Add something from Products.</p>'}
+$('#cartBtn').onclick=$('#dcart').onclick=()=>$('#drawer').classList.add('on');
+$('#closeCart').onclick=()=>$('#drawer').classList.remove('on');
+$('#checkout').onclick=()=>{if(!Object.keys(mem.cart).length)return info('Your cart is empty.');
+ if(!mem.session){$('#drawer').classList.remove('on');go('login');return info('Log in to check out.')}
+ mem.cart={};saveCart();$('#drawer').classList.remove('on');success('Order placed successfully')};
+$('#q').oninput=$('#sort').onchange=renderProducts;
+
+/* Dashboard */
+const data={7:{products:[14210,'+48'],orders:[9820,'+71'],views:[33140,'+312'],cust:'48k',f:'3K+'},30:{products:[60455,'+203'],orders:[43965,'+302'],views:[148455,'+1,265'],cust:'105k',f:'15K+'},90:{products:[171200,'+640'],orders:[120380,'+910'],views:[402900,'+3,980'],cust:'260k',f:'41K+'}};
+function countUp(el,to){const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/800);el.textContent=Math.round(to*k).toLocaleString();if(k<1)requestAnimationFrame(f)})(t0)}
+function renderDash(){$('#uname').textContent=mem.session?mem.session.name:'';const d=data[$('#range').value];
+ $$('[data-k]').forEach(el=>{countUp(el,d[el.dataset.k][0]);$(`[data-d="${el.dataset.k}"]`).textContent=d[el.dataset.k][1]});
+ $('#ctotal').textContent=d.cust;$('#fcount').textContent=d.f;$$('.bar i').forEach(b=>{b.textContent=d.cust;b.style.width='0';requestAnimationFrame(()=>requestAnimationFrame(()=>b.style.width=b.dataset.w+'%'))});
+ $('#rp').innerHTML=products.slice(-4).map(cardHtml).join('')}
+$('#range').onchange=renderDash;
+$('#dtheme').onclick=()=>{const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=dark?'light':'dark'};
+$('#addP').onclick=()=>show(`<h3>Add product</h3><input id="np" placeholder="Product name"><input id="npr" type="number" min="0" step="0.01" placeholder="Price"><div class="err" id="nerr" style="color:#b3261e;font:13px system-ui"></div><button class="ok" id="nsave">Save</button>`,()=>{
+ $('#nsave').onclick=()=>{const n=$('#np').value.trim(),pr=parseFloat($('#npr').value);
+  if(!n||!(pr>0))return $('#nerr').textContent='Enter a name and a price above 0.';
+  products.push({id:Date.now(),name:n,price:pr,old:pr,t:['pump','jar','spray','tube'][products.length%4]});store.set('bb_products',products);hide();renderDash();success('Product added')}});
+
+/* Global clicks */
+document.addEventListener('click',e=>{const t=e.target.closest('[data-add],[data-inc],[data-dec],[data-go]');if(!t)return;
+ if(t.dataset.add){addCart(t.dataset.add);t.textContent='Added ✓';setTimeout(()=>t.textContent='Add to cart',900)}
+ else if(t.dataset.inc)addCart(t.dataset.inc);
+ else if(t.dataset.dec){const id=t.dataset.dec;if(--mem.cart[id]<=0)delete mem.cart[id];saveCart()}
+ else if(t.dataset.go)go(t.dataset.go)});
+$('#start').onclick=()=>go(mem.session?'dashboard':'signup');
+$('#logo').onclick=()=>go('home');
+$('#logo').onkeydown=e=>{if(e.key==='Enter')go('home')};
+$('#cform').addEventListener('submit',e=>{e.preventDefault();const er=$('#cerr');
+ if(!$('#cn').value.trim()||!$('#cm').value.trim())return er.textContent='Enter your name and a message.';
+ if(!emailOk($('#ce').value.trim()))return er.textContent='Enter a valid email address.';
+ er.textContent='';e.target.reset();success('Message sent successfully')});
+
+renderCart();route();
