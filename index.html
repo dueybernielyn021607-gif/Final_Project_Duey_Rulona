@@ -73,7 +73,7 @@
 
 <section class="view" id="v-dashboard">
  <div class="dash">
-  <div class="dtop"><button class="ic" data-go="home" title="Home">🏠</button><button class="ic" data-go="products" title="Products">🛍</button><button class="ic" id="dcart" title="Cart">🛒</button><button class="ic" id="dtheme" title="Toggle theme">◐</button>
+  <div class="dtop"><button class="ic" data-go="home" title="Home">🏠</button><button class="ic" data-go="products" title="Products">🛍</button><button class="ic" id="dcart" title="Cart">🛒</button><button class="ic" data-go="account" title="My Account">👤</button><button class="ic" id="dtheme" title="Toggle theme">◐</button>
    <span class="sp"></span><b id="uname"></b><button class="ic" id="logout" title="Log out">⎋</button></div>
   <div class="drow">
    <div class="cust"><h3>Customer</h3>
@@ -130,6 +130,16 @@
    <datalist id="plist"></datalist><datalist id="clist"></datalist>
    <button class="go" type="submit">Place order</button><small><a href="#products">← Back to products</a></small></form>
   <aside class="card xsumcard" aria-label="Order summary"><h2>Order summary</h2><div id="xsum"></div><button type="button" class="lnk" id="xedit">Edit cart</button></aside>
+ </div></section>
+
+<section class="view" id="v-account">
+ <h1>My Account</h1>
+ <div class="agrid">
+  <aside class="card acard"><h2>Profile</h2>
+   <dl class="cdet"><dt>Name</dt><dd id="an"></dd><dt>Email</dt><dd id="ae"></dd><dt>Orders</dt><dd id="ac"></dd></dl>
+   <div id="asaved"></div>
+   <button class="go" type="button" id="alogout">Log out</button></aside>
+  <div class="ahist"><h2>Order history</h2><div id="aorders"></div></div>
  </div></section>
 
 <aside class="drawer" id="drawer" aria-label="Cart"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Your cart</h2><button class="mini" id="closeCart">Close</button></div>

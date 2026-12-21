@@ -24,10 +24,11 @@ const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&q
 function bottle(t){const shapes={pump:'<rect x="14" y="28" width="22" height="48" rx="8" fill="#fff"/><rect x="21" y="12" width="8" height="18" fill="#ddd"/><rect x="21" y="10" width="18" height="5" rx="2" fill="#ccc"/>',jar:'<rect x="8" y="42" width="34" height="34" rx="8" fill="#fff"/><rect x="8" y="34" width="34" height="10" rx="3" fill="#ccc"/>',spray:'<rect x="14" y="30" width="22" height="46" rx="6" fill="#fff"/><rect x="19" y="14" width="12" height="18" rx="3" fill="#ddd"/>',tube:'<path d="M16 20h18l3 56H13z" fill="#fff"/><rect x="18" y="10" width="14" height="12" rx="2" fill="#bbb"/>'};return `<svg width="54" height="84" viewBox="0 0 50 84" aria-hidden="true">${shapes[t]||shapes.jar}</svg>`}
 
 /* Router */
-const routes=['home','about','products','contacts','login','signup','dashboard','checkout'];
+const routes=['home','about','products','contacts','login','signup','dashboard','checkout','account'];
 const siteRoutes=['home','about','products','contacts'];
 function route(){let r=location.hash.slice(1);if(!routes.includes(r))r='home';
  if(r==='dashboard'&&!mem.session){r='login';history.replaceState(null,'','#login');info('Please log in to open the dashboard.')}
+ if(r==='account'&&!mem.session){afterLogin='account';r='login';history.replaceState(null,'','#login');info('Log in to see your account.')}
  if(r==='checkout'){
   if(!Object.keys(mem.cart).length){r='products';history.replaceState(null,'','#products');info('Your cart is empty.')}
   else if(!mem.session){afterLogin='checkout';r='login';history.replaceState(null,'','#login');info('Log in to check out.')}}
@@ -38,6 +39,7 @@ function route(){let r=location.hash.slice(1);if(!routes.includes(r))r='home';
  $$('#nav a').forEach(a=>a.classList.toggle('on',site&&a.getAttribute('href')==='#'+r));
  renderAuth();if(site)renderProducts();if(r==='dashboard')renderDash();
  if(r==='checkout'){renderCheckout();prefillCheckout()}
+ if(r==='account')renderAccount();
  const target=site&&document.getElementById(r);if(target)target.scrollIntoView({block:'start'});else window.scrollTo(0,0)}
 /* highlight the nav link of the section being read */
 const spy=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)$$('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-45% 0px -50% 0px'});
@@ -55,7 +57,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){hide();$('#drawer')
 
 /* Auth */
 function renderAuth(){const a=$('#auth');
- a.innerHTML=mem.session?`<button class="hbtn" data-go="dashboard">Dashboard</button>`:`<button class="hbtn" data-go="login">Log in</button>`}
+ a.innerHTML=mem.session?`<button class="hbtn" data-go="account">My Account</button> <button class="hbtn" data-go="dashboard">Dashboard</button>`:`<button class="hbtn" data-go="login">Log in</button>`}
 const emailOk=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 $('#sform').addEventListener('submit',async e=>{e.preventDefault();
  const n=$('#sn').value.trim(),em=$('#se').value.trim().toLowerCase(),p=$('#sp').value,c=$('#sc').value,er=$('#serr');
@@ -74,7 +76,8 @@ $('#lform').addEventListener('submit',async e=>{e.preventDefault();
  mem.session={name:u.name,email:u.email};store.set('bb_session',mem.session);er.textContent='';e.target.reset();
  success('Successfully logged in',()=>{const t=afterLogin||'dashboard';afterLogin=null;go(t)})});
 $('#forgot').onclick=()=>info('Password reset is not available in this demo. Create a new account instead.');
-$('#logout').onclick=()=>{mem.session=null;store.set('bb_session',null);store.set('bb_addr',null);$('#xf').reset();success('Logged out',()=>{go('home');route()})};
+const doLogout=()=>{mem.session=null;store.set('bb_session',null);store.set('bb_addr',null);$('#xf').reset();success('Logged out',()=>{go('home');route()})};
+$('#logout').onclick=$('#alogout').onclick=doLogout;
 
 /* Products + cart */
 function renderProducts(){const q=$('#q').value.toLowerCase(),s=$('#sort').value,c=$('#cat').value;
@@ -222,9 +225,33 @@ $('#xf').addEventListener('submit',e=>{e.preventDefault();
    <dt>Payment</dt><dd>${esc(payText)} · Demo payment</dd>
    <dt>Items</dt><dd>${n}</dd>
    <dt>Total</dt><dd><b>${money(sub+fee)}</b>${fee?'':' (free delivery)'}</dd>
-  </dl><button class="ok" id="okb" autofocus>Continue shopping</button></div>`,()=>{
-  $('#okb').onclick=hide;
+  </dl><button class="ok" id="okb" autofocus>Continue shopping</button><button type="button" class="lnk" id="cacct">View my orders</button></div>`,()=>{
+  $('#okb').onclick=hide;$('#cacct').onclick=()=>{hide();go('account')};
   $('#ccopy').onclick=async()=>{const b=$('#ccopy');try{await navigator.clipboard.writeText(ref);b.textContent='Copied ✓'}catch(e){const r=document.createRange();r.selectNodeContents($('#cref'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);b.textContent='Selected'}setTimeout(()=>b.textContent='Copy',1500)}},'conf')});
+
+/* My Account */
+const getOrders=()=>{const o=store.get('bb_orders',[]);return Array.isArray(o)?o:[]};
+const fmtDT=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleString('en-PH',{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})};
+const num=x=>+x||0;
+function orderHtml(o,open){const d=o.delivery||{},ad=d.address,p=o.payment||{},c=o.contact||{};
+ const items=(o.items||[]).map(i=>`<li><span>${num(i.qty)} × ${esc(String(i.name||''))}${i.subscribe?` <em class="subtag">Subscribe &amp; save</em> <small>every ${num(i.everyDays)||30} days</small>`:''}</span><b>${money(num(i.qty)*num(i.price))}</b></li>`).join('');
+ const where=ad?`${esc(String(ad.street||''))}, ${esc(String(ad.city||''))}, ${esc(String(ad.province||''))} ${esc(String(ad.postal||''))}, ${esc(String(ad.country||'Philippines'))}`:esc(String(d.pickupAt||''));
+ return `<details class="ocard"${open?' open':''}><summary><span class="oref">${esc(String(o.ref||''))}</span><span class="odate">${esc(fmtDT(o.placedAt))}</span><span class="otot">${money(num(o.total))}</span><em class="ost">${esc(String(o.status||''))}</em></summary>
+  <ul class="oitems">${items}</ul>
+  <div class="oline"><span>Subtotal</span><b>${money(num(o.subtotal))}</b></div>
+  <div class="oline"><span>Delivery fee</span><b>${num(o.deliveryFee)?money(num(o.deliveryFee)):'Free'}</b></div>
+  <div class="oline otl"><span>Total</span><b>${money(num(o.total))}</b></div>
+  <dl class="cdet"><dt>${ad?'Deliver to':'Pick up at'}</dt><dd>${where}</dd>
+   <dt>Method</dt><dd>${esc(String(d.method||''))}</dd><dt>Estimate</dt><dd>${esc(String(d.estimate||''))}</dd>
+   <dt>Payment</dt><dd>${esc(String(p.method||''))}${p.detail?' ('+esc(String(p.detail))+')':''}${p.demo?' · Demo payment':''}</dd>
+   <dt>Contact</dt><dd>${esc(String(c.name||''))}, ${esc(String(c.phone||''))}</dd></dl></details>`}
+function renderAccount(){if(!mem.session)return;
+ const mine=getOrders().filter(o=>o&&o.customer===mem.session.email);
+ $('#an').textContent=mem.session.name;$('#ae').textContent=mem.session.email;$('#ac').textContent=mine.length;
+ const a=store.get('bb_addr',{})||{};
+ $('#asaved').innerHTML=a.xs?`<h3>Saved address</h3><p class="asv">${esc(a.xn||'')}<br>${esc(a.xs)}, ${esc(a.xc||'')}, ${esc(a.xv||'')} ${esc(a.xz||'')}, Philippines</p><button type="button" class="lnk" id="aclr">Remove saved address</button>`:'';
+ const clr=$('#aclr');if(clr)clr.onclick=()=>{store.set('bb_addr',null);renderAccount()};
+ $('#aorders').innerHTML=mine.length?mine.map((o,i)=>orderHtml(o,i===0)).join(''):'<div class="ocard oempty"><p>You have no orders yet.</p><button class="cta" type="button" data-go="products" style="font-size:18px;padding:8px 26px">Browse products</button></div>'}
 
 /* Dashboard */
 const data={7:{products:[14210,'+48'],orders:[9820,'+71'],views:[33140,'+312'],cust:'48k',f:'3K+'},30:{products:[60455,'+203'],orders:[43965,'+302'],views:[148455,'+1,265'],cust:'105k',f:'15K+'},90:{products:[171200,'+640'],orders:[120380,'+910'],views:[402900,'+3,980'],cust:'260k',f:'41K+'}};
