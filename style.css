@@ -1226,3 +1226,101 @@ h1 {
   padding: 10px 14px;
   font: 14px system-ui,sans-serif;
 }
+
+/* order confirmation popup */
+.mbox.conf {
+  width: min(460px,94vw);
+  max-width: 94vw;
+  padding: 28px 26px;
+  max-height: 92vh;
+  overflow: auto;
+}
+.tick {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #2e7d4f;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font: 700 34px system-ui,sans-serif;
+  margin: 0 auto 10px;
+  animation: pop .4s ease-out;
+}
+@keyframes pop {
+  from {
+    transform: scale(.4);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .tick {
+    animation: none;
+  }
+}
+.mbox.conf h3 {
+  font-size: 26px;
+  margin-bottom: 4px;
+}
+.csub {
+  font: 14px system-ui,sans-serif;
+  margin: 0 0 14px;
+}
+.cbox {
+  background: var(--field);
+  border: 1px solid var(--ink);
+  border-radius: 16px;
+  padding: 10px 16px;
+  margin: 10px 0;
+  text-align: left;
+}
+.cbox span {
+  display: block;
+  font: 600 12px system-ui,sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  opacity: .8;
+  margin-bottom: 2px;
+}
+.cbox b {
+  font: 800 22px 'Playfair Display',serif;
+}
+.cref {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mbox .cpy {
+  background: var(--dark);
+  color: #fff;
+  border: 0;
+  border-radius: 14px;
+  padding: 5px 14px;
+  font: 600 13px system-ui,sans-serif;
+  cursor: pointer;
+}
+.cdet {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  text-align: left;
+  font: 14px system-ui,sans-serif;
+  margin: 14px 0 18px;
+}
+.cdet dt {
+  font-weight: 600;
+  opacity: .8;
+}
+.cdet dd {
+  margin: 0;
+}
+.mbox.conf .ok {
+  width: 100%;
+  font: 700 18px 'Playfair Display',serif;
+  padding: 10px 16px;
+}

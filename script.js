@@ -46,7 +46,7 @@ window.addEventListener('hashchange',route);
 const go=r=>{location.hash=r};
 
 /* Modal */
-function show(html,bind,cls){const mb=$('#mbox');mb.className='mbox'+(cls?' '+cls:'');mb.setAttribute('role','dialog');mb.setAttribute('aria-modal','true');mb.innerHTML=html;$('#modal').classList.add('on');bind&&bind();const f=$('#mbox button,#mbox input');f&&f.focus()}
+function show(html,bind,cls){const mb=$('#mbox');mb.className='mbox'+(cls?' '+cls:'');mb.setAttribute('role','dialog');mb.setAttribute('aria-modal','true');mb.innerHTML=html;$('#modal').classList.add('on');bind&&bind();const f=$('#mbox [autofocus]')||$('#mbox button,#mbox input');f&&f.focus()}
 function hide(){$('#modal').classList.remove('on')}
 function success(msg,cb){show(`<h3>${esc(msg||'Successfully')}</h3><button class="ok" id="okb">OK</button>`,()=>$('#okb').onclick=()=>{hide();cb&&cb()})}
 function info(msg){show(`<h3>${esc(msg)}</h3><button class="ok" id="okb">OK</button>`,()=>$('#okb').onclick=hide)}
@@ -210,8 +210,21 @@ $('#xf').addEventListener('submit',e=>{e.preventDefault();
   contact:{name:a.xn,phone:a.xp},payment:{method:PAY[pm],detail,demo:true}};
  const orders=store.get('bb_orders',[])||[];orders.unshift(order);store.set('bb_orders',orders.slice(0,50));
  placing=true;mem.cart={};saveCart();placing=false;e.target.reset();shipMode='standard';payMode='cod';applyMode();applyPay();fillCities();go('products');
- const where=m==='pickup'?`Pick up at ${esc(PICKUP_LOCATION)}`:`Delivering to ${esc(a.xn)}, ${esc(a.xs)}, ${esc(a.xc)}, ${esc(a.xv)} ${esc(a.xz)}, Philippines`;
- show(`<h3>Order placed successfully</h3><p>Order ${ref}<br>${where}<br>${esc(SHIP[m].name)} · ${esc(when)}<br>Payment: ${esc(payText)} · Demo payment<br>Total ${money(sub+fee)}${fee?'':' (free delivery)'}</p><button class="ok" id="okb">OK</button>`,()=>$('#okb').onclick=hide)});
+
+ const pk=m==='pickup',n=order.items.reduce((t,i)=>t+i.qty,0),first=a.xn.split(' ')[0];
+ show(`<div class="conf"><div class="tick" aria-hidden="true">✓</div>
+  <h3>Order confirmed</h3><p class="csub">Thank you, ${esc(first)}! This is a demo order.</p>
+  <div class="cbox"><span>Order number</span><div class="cref"><b id="cref">${ref}</b><button type="button" class="cpy" id="ccopy">Copy</button></div></div>
+  <div class="cbox"><span>${pk?'Ready for pickup':'Estimated delivery'}</span><b>${esc(etaRange(m))}</b></div>
+  <dl class="cdet">
+   <dt>${pk?'Pick up at':'Deliver to'}</dt><dd>${pk?esc(PICKUP_LOCATION):`${esc(a.xs)}, ${esc(a.xc)}, ${esc(a.xv)} ${esc(a.xz)}, Philippines`}</dd>
+   <dt>Method</dt><dd>${esc(SHIP[m].name)}</dd>
+   <dt>Payment</dt><dd>${esc(payText)} · Demo payment</dd>
+   <dt>Items</dt><dd>${n}</dd>
+   <dt>Total</dt><dd><b>${money(sub+fee)}</b>${fee?'':' (free delivery)'}</dd>
+  </dl><button class="ok" id="okb" autofocus>Continue shopping</button></div>`,()=>{
+  $('#okb').onclick=hide;
+  $('#ccopy').onclick=async()=>{const b=$('#ccopy');try{await navigator.clipboard.writeText(ref);b.textContent='Copied ✓'}catch(e){const r=document.createRange();r.selectNodeContents($('#cref'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);b.textContent='Selected'}setTimeout(()=>b.textContent='Copy',1500)}},'conf')});
 
 /* Dashboard */
 const data={7:{products:[14210,'+48'],orders:[9820,'+71'],views:[33140,'+312'],cust:'48k',f:'3K+'},30:{products:[60455,'+203'],orders:[43965,'+302'],views:[148455,'+1,265'],cust:'105k',f:'15K+'},90:{products:[171200,'+640'],orders:[120380,'+910'],views:[402900,'+3,980'],cust:'260k',f:'41K+'}};
