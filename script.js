@@ -122,6 +122,25 @@ $('#checkout').onclick=()=>{if(!Object.keys(mem.cart).length)return info('Your c
 $('#cat').innerHTML='<option value="">All categories</option>'+CATEGORIES.map(c=>`<option>${c}</option>`).join('');
 $('#q').oninput=$('#sort').onchange=$('#cat').onchange=renderProducts;
 
+/* Mock payment. Demo only: nothing is charged, and card numbers / CVV are never stored. */
+const PAY={cod:'Cash on delivery',ewallet:'E-wallet',card:'Card'};
+let payMode='cod';
+const luhn=n=>{let t=0,alt=false;for(let i=n.length-1;i>=0;i--){let d=+n[i];if(alt){d*=2;if(d>9)d-=9}t+=d;alt=!alt}return t%10===0};
+const P=[
+ {id:'xw',mode:'ewallet',test:v=>v?'':'Choose GCash or Maya.'},
+ {id:'xcn',mode:'card',test:v=>{const n=v.replace(/\s/g,'');return !/^\d{16}$/.test(n)?'Enter a 16-digit card number.':!luhn(n)?'That card number is not valid.':''}},
+ {id:'xce',mode:'card',test:v=>{const m=/^(0[1-9]|1[0-2])\/(\d{2})$/.exec(v);if(!m)return'Enter expiry as MM/YY.';return new Date(2000+ +m[2],+m[1],1)<=new Date()?'This card has expired.':''}},
+ {id:'xcc',mode:'card',test:v=>/^\d{3}$/.test(v)?'':'Enter the 3-digit CVV.'}];
+const payFields=()=>P.filter(f=>f.mode===payMode);
+const payLabel=()=>payMode==='cod'&&shipMode==='pickup'?'Pay at store':PAY[payMode];
+function applyPay(){$$('input[name=xpm]').forEach(r=>r.checked=r.value===payMode);
+ $('#xpew').hidden=payMode!=='ewallet';$('#xpcard').hidden=payMode!=='card';
+ $('#paysub-cod').textContent=shipMode==='pickup'?'Pay at the store when you pick up':'Pay when your order arrives'}
+$('#xpay').addEventListener('change',e=>{if(e.target.name==='xpm'){payMode=e.target.value;renderCheckout()}});
+$('#xcn').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,16).replace(/(.{4})/g,'$1 ').trim()});
+$('#xce').addEventListener('input',e=>{const d=e.target.value.replace(/\D/g,'').slice(0,4);e.target.value=d.length>2?d.slice(0,2)+'/'+d.slice(2):d});
+$('#xcc').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,3)});
+
 /* Checkout */
 /* Delivery options */
 const FREE_OVER=50;                       /* Standard delivery is free for orders of this subtotal or more */
@@ -159,7 +178,7 @@ const X=[
  {id:'xv',test:v=>v?(phProv(v)?'':'Choose a province in the Philippines from the list.'):'Select your province.'},
  {id:'xz',test:v=>!/^\d{4}$/.test(v)?'Postal code must be 4 digits.':''}];
 function checkField(f){const el=$('#'+f.id),m=f.test(el.value.trim());$('#'+f.id+'-e').textContent=m;el.setAttribute('aria-invalid',m?'true':'false');return m}
-X.forEach(f=>{$('#'+f.id).addEventListener('blur',()=>{if($('#'+f.id).value||$('#'+f.id+'-e').textContent)checkField(f)});$('#'+f.id).addEventListener('input',()=>{if($('#'+f.id).getAttribute('aria-invalid')==='true')checkField(f)})});
+[...X,...P].forEach(f=>{$('#'+f.id).addEventListener('blur',()=>{if($('#'+f.id).value||$('#'+f.id+'-e').textContent)checkField(f)});$('#'+f.id).addEventListener('input',()=>{if($('#'+f.id).getAttribute('aria-invalid')==='true')checkField(f)})});
 function prefillCheckout(){const a=store.get('bb_addr',{})||{};X.forEach(f=>{const el=$('#'+f.id);if(!el.value)el.value=a[f.id]||(f.id==='xn'&&mem.session?mem.session.name:'')});fillCities()}
 function renderCheckout(){let save=0;
  $$('input[name=xm]').forEach(r=>r.checked=r.value===shipMode);
@@ -169,21 +188,30 @@ function renderCheckout(){let save=0;
  $('#xsum').innerHTML=rows+`<div class="xl"><span>Subtotal</span><b>${money(sub)}</b></div>`
   +`<div class="xl"><span>${SHIP[shipMode].name}</span><b>${fee?money(fee):'Free'}</b></div>`
   +(save>0.001?`<div class="xl xsave"><span>You save</span><b>${money(save)}</b></div>`:'')
-  +`<div class="xtot"><span>Total</span><b>${money(sub+fee)}</b></div><p class="xeta">${esc(etaText(shipMode))}</p>`;
+  +`<div class="xtot"><span>Total</span><b>${money(sub+fee)}</b></div><p class="xeta">${esc(etaText(shipMode))}</p><p class="xeta">Payment: ${esc(payLabel())} <span class="demo">Demo payment</span></p>`;
  Object.keys(SHIP).forEach(m=>{const f=feeFor(m,sub);$('#fee-'+m).textContent=f?money(f):'Free';$('#eta-'+m).textContent=(m==='pickup'?'Ready ':'Arrives ')+etaRange(m)});
- $('#xfree').textContent=freeMsg(sub);applyMode()}
+ $('#xfree').textContent=freeMsg(sub);applyMode();applyPay()}
 $('#xedit').onclick=()=>$('#drawer').classList.add('on');
 $('#xf').addEventListener('submit',e=>{e.preventDefault();
- const m=shipMode,fields=activeFields();
+ const m=shipMode,pm=payMode,addrFields=activeFields();
  const pv0=phProv($('#xv').value);if(pv0)$('#xv').value=pv0;
- const bad=fields.filter(checkField);if(bad.length)return $('#'+bad[0].id).focus();
+ const bad=addrFields.concat(payFields()).filter(checkField);if(bad.length)return $('#'+bad[0].id).focus();
  if(!Object.keys(mem.cart).length)return info('Your cart is empty.');
- const a=Object.fromEntries(fields.map(f=>[f.id,$('#'+f.id).value.trim()]));
+ const a=Object.fromEntries(addrFields.map(f=>[f.id,$('#'+f.id).value.trim()]));
  store.set('bb_addr',{...(store.get('bb_addr',{})||{}),...a});
  const sub=subtotal(),fee=feeFor(m,sub),when=etaText(m),ref='BB-'+Date.now().toString(36).toUpperCase();
- placing=true;mem.cart={};saveCart();placing=false;e.target.reset();shipMode='standard';applyMode();fillCities();go('products');
+ const detail=pm==='ewallet'?$('#xw').value:pm==='card'?'•••• '+$('#xcn').value.replace(/\D/g,'').slice(-4):'';
+ const payText=payLabel()+(detail?' ('+detail+')':'');
+ /* save the order (no card number or CVV is ever stored) */
+ const order={ref,placedAt:new Date().toISOString(),customer:mem.session?mem.session.email:'',status:'Placed (demo)',
+  items:cartLines().map(l=>({id:l.id,name:l.p.name,qty:l.q,price:l.pr,subscribe:l.sub,everyDays:l.sub?(mem.freq[l.id]||30):null})),
+  subtotal:sub,deliveryFee:fee,total:Math.round((sub+fee)*100)/100,
+  delivery:{method:SHIP[m].name,estimate:when,...(m==='pickup'?{pickupAt:PICKUP_LOCATION}:{address:{street:a.xs,city:a.xc,province:a.xv,postal:a.xz,country:'Philippines'}})},
+  contact:{name:a.xn,phone:a.xp},payment:{method:PAY[pm],detail,demo:true}};
+ const orders=store.get('bb_orders',[])||[];orders.unshift(order);store.set('bb_orders',orders.slice(0,50));
+ placing=true;mem.cart={};saveCart();placing=false;e.target.reset();shipMode='standard';payMode='cod';applyMode();applyPay();fillCities();go('products');
  const where=m==='pickup'?`Pick up at ${esc(PICKUP_LOCATION)}`:`Delivering to ${esc(a.xn)}, ${esc(a.xs)}, ${esc(a.xc)}, ${esc(a.xv)} ${esc(a.xz)}, Philippines`;
- show(`<h3>Order placed successfully</h3><p>Order ${ref}<br>${where}<br>${esc(SHIP[m].name)} · ${esc(when)}<br>Total ${money(sub+fee)}${fee?'':' (free delivery)'}</p><button class="ok" id="okb">OK</button>`,()=>$('#okb').onclick=hide)});
+ show(`<h3>Order placed successfully</h3><p>Order ${ref}<br>${where}<br>${esc(SHIP[m].name)} · ${esc(when)}<br>Payment: ${esc(payText)} · Demo payment<br>Total ${money(sub+fee)}${fee?'':' (free delivery)'}</p><button class="ok" id="okb">OK</button>`,()=>$('#okb').onclick=hide)});
 
 /* Dashboard */
 const data={7:{products:[14210,'+48'],orders:[9820,'+71'],views:[33140,'+312'],cust:'48k',f:'3K+'},30:{products:[60455,'+203'],orders:[43965,'+302'],views:[148455,'+1,265'],cust:'105k',f:'15K+'},90:{products:[171200,'+640'],orders:[120380,'+910'],views:[402900,'+3,980'],cust:'260k',f:'41K+'}};

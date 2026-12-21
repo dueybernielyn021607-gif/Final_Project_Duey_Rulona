@@ -113,6 +113,20 @@
    <div class="fld"><label for="xs">Street address</label><input id="xs" autocomplete="address-line1" placeholder="House/unit no., street, barangay" aria-describedby="xs-e"><div class="err" id="xs-e"></div></div>
    <div class="fld"><label for="xz">Postal code</label><input id="xz" inputmode="numeric" maxlength="4" autocomplete="postal-code" aria-describedby="xz-e"><div class="err" id="xz-e"></div></div>
    </div>
+   <fieldset class="ship pay" id="xpay"><legend>Payment <span class="demo">Demo payment</span></legend>
+    <label class="opt"><input type="radio" name="xpm" value="cod" checked><span class="ot"><b>Cash on delivery</b><small id="paysub-cod">Pay when your order arrives</small></span></label>
+    <label class="opt"><input type="radio" name="xpm" value="ewallet"><span class="ot"><b>E-wallet</b><small>GCash or Maya</small></span></label>
+    <label class="opt"><input type="radio" name="xpm" value="card"><span class="ot"><b>Credit / debit card</b><small>Visa or Mastercard</small></span></label>
+   </fieldset>
+   <p class="demonote">This is a demo payment. Nothing is charged, so please don't enter a real card number.</p>
+   <div id="xpew" hidden><div class="fld"><label for="xw">E-wallet</label><select id="xw" aria-describedby="xw-e"><option value="">Choose an e-wallet</option><option>GCash</option><option>Maya</option></select><div class="err" id="xw-e"></div></div></div>
+   <div id="xpcard" hidden>
+    <div class="fld"><label for="xcn">Card number</label><input id="xcn" inputmode="numeric" autocomplete="off" placeholder="Demo card: 4242 4242 4242 4242" maxlength="19" aria-describedby="xcn-e"><div class="err" id="xcn-e"></div></div>
+    <div class="xrow">
+     <div class="fld"><label for="xce">Expiry (MM/YY)</label><input id="xce" inputmode="numeric" autocomplete="off" placeholder="MM/YY" maxlength="5" aria-describedby="xce-e"><div class="err" id="xce-e"></div></div>
+     <div class="fld"><label for="xcc">CVV</label><input id="xcc" inputmode="numeric" autocomplete="off" placeholder="123" maxlength="3" aria-describedby="xcc-e"><div class="err" id="xcc-e"></div></div>
+    </div>
+   </div>
    <datalist id="plist"></datalist><datalist id="clist"></datalist>
    <button class="go" type="submit">Place order</button><small><a href="#products">← Back to products</a></small></form>
   <aside class="card xsumcard" aria-label="Order summary"><h2>Order summary</h2><div id="xsum"></div><button type="button" class="lnk" id="xedit">Edit cart</button></aside>
