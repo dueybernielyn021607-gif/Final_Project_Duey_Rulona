@@ -1,6 +1,10 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const mem={users:store.get('bb_users',[]),session:store.get('bb_session',null),cart:store.get('bb_cart',{})};
+const mem={users:store.get('bb_users',[]),session:store.get('bb_session',null),cart:store.get('bb_cart',{}),freq:store.get('bb_freq',{})};
+const SUB_OFF=0.10;
+const unit=(p,sub)=>sub?Math.round(p.price*(1-SUB_OFF)*100)/100:p.price;
+let afterLogin=null,placing=false;
+const inCart=id=>(mem.cart[id]||0)+(mem.cart[id+'~s']||0);
 const CATEGORIES=['Cleanser','Skincare','Makeup','Lips'];
 const defaultProducts=[
  {id:1,name:'Face Wash',img:'images/face-wash.png',category:'Cleanser',desc:'Gentle daily foaming wash for all skin types.',price:10,old:12,stock:25,t:'pump'},
@@ -20,15 +24,20 @@ const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&q
 function bottle(t){const shapes={pump:'<rect x="14" y="28" width="22" height="48" rx="8" fill="#fff"/><rect x="21" y="12" width="8" height="18" fill="#ddd"/><rect x="21" y="10" width="18" height="5" rx="2" fill="#ccc"/>',jar:'<rect x="8" y="42" width="34" height="34" rx="8" fill="#fff"/><rect x="8" y="34" width="34" height="10" rx="3" fill="#ccc"/>',spray:'<rect x="14" y="30" width="22" height="46" rx="6" fill="#fff"/><rect x="19" y="14" width="12" height="18" rx="3" fill="#ddd"/>',tube:'<path d="M16 20h18l3 56H13z" fill="#fff"/><rect x="18" y="10" width="14" height="12" rx="2" fill="#bbb"/>'};return `<svg width="54" height="84" viewBox="0 0 50 84" aria-hidden="true">${shapes[t]||shapes.jar}</svg>`}
 
 /* Router */
-const routes=['home','about','products','contacts','login','signup','dashboard'];
+const routes=['home','about','products','contacts','login','signup','dashboard','checkout'];
 const siteRoutes=['home','about','products','contacts'];
 function route(){let r=location.hash.slice(1);if(!routes.includes(r))r='home';
  if(r==='dashboard'&&!mem.session){r='login';history.replaceState(null,'','#login');info('Please log in to open the dashboard.')}
+ if(r==='checkout'){
+  if(!Object.keys(mem.cart).length){r='products';history.replaceState(null,'','#products');info('Your cart is empty.')}
+  else if(!mem.session){afterLogin='checkout';r='login';history.replaceState(null,'','#login');info('Log in to check out.')}}
+ if(r!=='login'&&r!=='signup')afterLogin=null;
  if((r==='login'||r==='signup')&&mem.session){r='dashboard';history.replaceState(null,'','#dashboard')}
  const site=siteRoutes.includes(r);
  $$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+r||(site&&v.id==='v-site')));
  $$('#nav a').forEach(a=>a.classList.toggle('on',site&&a.getAttribute('href')==='#'+r));
  renderAuth();if(site)renderProducts();if(r==='dashboard')renderDash();
+ if(r==='checkout'){renderCheckout();prefillCheckout()}
  const target=site&&document.getElementById(r);if(target)target.scrollIntoView({block:'start'});else window.scrollTo(0,0)}
 /* highlight the nav link of the section being read */
 const spy=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)$$('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-45% 0px -50% 0px'});
@@ -37,7 +46,7 @@ window.addEventListener('hashchange',route);
 const go=r=>{location.hash=r};
 
 /* Modal */
-function show(html,bind){$('#mbox').innerHTML=html;$('#modal').classList.add('on');bind&&bind();const f=$('#mbox button,#mbox input');f&&f.focus()}
+function show(html,bind,cls){const mb=$('#mbox');mb.className='mbox'+(cls?' '+cls:'');mb.setAttribute('role','dialog');mb.setAttribute('aria-modal','true');mb.innerHTML=html;$('#modal').classList.add('on');bind&&bind();const f=$('#mbox button,#mbox input');f&&f.focus()}
 function hide(){$('#modal').classList.remove('on')}
 function success(msg,cb){show(`<h3>${esc(msg||'Successfully')}</h3><button class="ok" id="okb">OK</button>`,()=>$('#okb').onclick=()=>{hide();cb&&cb()})}
 function info(msg){show(`<h3>${esc(msg)}</h3><button class="ok" id="okb">OK</button>`,()=>$('#okb').onclick=hide)}
@@ -63,9 +72,9 @@ $('#lform').addEventListener('submit',async e=>{e.preventDefault();
  const u=mem.users.find(x=>x.email===id||x.name.toLowerCase()===id);
  if(!u||u.pw!==await hash(p))return er.textContent='Wrong email or password. Check them and try again.';
  mem.session={name:u.name,email:u.email};store.set('bb_session',mem.session);er.textContent='';e.target.reset();
- success('Successfully logged in',()=>go('dashboard'))});
+ success('Successfully logged in',()=>{const t=afterLogin||'dashboard';afterLogin=null;go(t)})});
 $('#forgot').onclick=()=>info('Password reset is not available in this demo. Create a new account instead.');
-$('#logout').onclick=()=>{mem.session=null;store.set('bb_session',null);success('Logged out',()=>{go('home');route()})};
+$('#logout').onclick=()=>{mem.session=null;store.set('bb_session',null);store.set('bb_addr',null);$('#xf').reset();success('Logged out',()=>{go('home');route()})};
 
 /* Products + cart */
 function renderProducts(){const q=$('#q').value.toLowerCase(),s=$('#sort').value,c=$('#cat').value;
@@ -73,21 +82,69 @@ function renderProducts(){const q=$('#q').value.toLowerCase(),s=$('#sort').value
  if(s==='lo')l.sort((a,b)=>a.price-b.price);if(s==='hi')l.sort((a,b)=>b.price-a.price);if(s==='az')l.sort((a,b)=>a.name.localeCompare(b.name));
  $('#pgrid').innerHTML=l.length?l.map(cardHtml).join(''):'<p>No products match your search. Try a different word.</p>'}
 const stockLabel=p=>p.stock<=0?'<span class="stock out">Out of stock</span>':p.stock<=5?`<span class="stock low">Only ${p.stock} left</span>`:`<span class="stock">${p.stock} in stock</span>`;
-const cardHtml=p=>`<div class="prod">${p.img?`<img class="pimg" src="${p.img}" alt="${esc(p.name)}" loading="lazy" onerror="this.outerHTML=bottle('${p.t}')">`:bottle(p.t)}<span class="tag">${esc(p.category||'')}</span><h3>${esc(p.name)}</h3><p class="desc">${esc(p.desc||'')}</p><div class="pr">${money(p.price)}${p.old>p.price?`<s>${money(p.old)}</s>`:''}</div>${stockLabel(p)}<button data-add="${p.id}" ${p.stock<=0?'disabled':''}>${p.stock<=0?'Sold out':'Add to cart'}</button></div>`;
-function addCart(id){const p=products.find(x=>x.id==id);if(!p||p.stock<=0)return info('Sorry, this product is out of stock.');
- if((mem.cart[id]||0)>=p.stock)return info('Only '+p.stock+' of this product available.');
- mem.cart[id]=(mem.cart[id]||0)+1;saveCart()}
+const imgHtml=p=>p.img?`<img class="pimg" src="${p.img}" alt="${esc(p.name)}" loading="lazy" onerror="this.outerHTML=bottle('${p.t}')">`:bottle(p.t);
+const cardHtml=p=>`<div class="prod"><div class="pvw" data-view="${p.id}">${imgHtml(p)}</div><span class="tag">${esc(p.category||'')}</span><h3 class="pvt" data-view="${p.id}">${esc(p.name)}</h3><p class="desc">${esc(p.desc||'')}</p><div class="pr">${money(p.price)}${p.old>p.price?`<s>${money(p.old)}</s>`:''}</div>${stockLabel(p)}<button class="ghost" data-view="${p.id}" aria-label="View details for ${esc(p.name)}">View details</button><button data-add="${p.id}" ${p.stock<=0?'disabled':''}>${p.stock<=0?'Sold out':'Add to cart'}</button></div>`;
+function tryAdd(key){const id=parseInt(key,10),p=products.find(x=>x.id==id);
+ if(!p||p.stock<=0)return'Sorry, this product is out of stock.';
+ if(inCart(id)>=p.stock)return'Only '+p.stock+' of this product available.';
+ mem.cart[key]=(mem.cart[key]||0)+1;saveCart();return''}
+function addCart(key){const e=tryAdd(key);if(e)info(e)}
 function saveCart(){store.set('bb_cart',mem.cart);renderCart()}
-function renderCart(){let n=0,t=0;const rows=Object.entries(mem.cart).map(([id,q])=>{const p=products.find(x=>x.id==id);if(!p)return'';n+=q;t+=q*p.price;
- return `<div class="ci"><span>${esc(p.name)}<br><small>${money(p.price)}</small></span><button data-dec="${id}" aria-label="Remove one">−</button><b>${q}</b><button data-inc="${id}" aria-label="Add one">+</button></div>`}).join('');
- $('#cc').textContent=n;$('#ctot').textContent=money(t);$('#citems').innerHTML=rows||'<p>Your cart is empty. Add something from Products.</p>'}
+const cartLines=()=>Object.entries(mem.cart).map(([k,q])=>{const id=parseInt(k,10),sub=k.endsWith('~s'),p=products.find(x=>x.id==id);return p?{k,id,p,sub,q,pr:unit(p,sub)}:null}).filter(Boolean);
+function renderCart(){let n=0,t=0;const rows=cartLines().map(l=>{n+=l.q;t+=l.q*l.pr;
+ return `<div class="ci"><span>${esc(l.p.name)}${l.sub?' <em class="subtag">Subscribe &amp; save</em>':''}<br><small>${money(l.pr)}${l.sub?' · every '+(mem.freq[l.id]||30)+' days':''}</small></span><button data-dec="${l.k}" aria-label="Remove one">−</button><b>${l.q}</b><button data-inc="${l.k}" aria-label="Add one">+</button></div>`}).join('');
+ $('#cc').textContent=n;$('#ctot').textContent=money(t);$('#citems').innerHTML=rows||'<p>Your cart is empty. Add something from Products.</p>';
+ if(location.hash==='#checkout'&&!placing){Object.keys(mem.cart).length?renderCheckout():route()}}
+/* Product details */
+function openDetails(id){const p=products.find(x=>x.id==id);if(!p)return;
+ const out=p.stock<=0,f=mem.freq[p.id]||30,sp=unit(p,true),dis=out?'disabled':'';
+ show(`<div class="pd"><button class="pdx" id="pdx" aria-label="Close details">×</button>
+  <div class="pdimg">${imgHtml(p)}</div>
+  <div class="pdinfo"><span class="tag">${esc(p.category||'')}</span><h2>${esc(p.name)}</h2>
+   <p class="pdesc">${esc(p.desc||'')}</p>
+   <div class="pdprice">${money(p.price)}${p.old>p.price?`<s>${money(p.old)}</s>`:''}</div>${stockLabel(p)}
+   <div class="pdbtns">
+    <button class="ok pdadd" id="pdadd" ${dis}>${out?'Sold out':'Add to cart'}</button>
+    <button class="ok pdsub" id="pdsub" ${dis}>Subscribe &amp; save ${Math.round(SUB_OFF*100)}% · ${money(sp)}</button>
+    <label class="pdfreq">Deliver every <select id="pdfreq" ${dis}>${[30,60,90].map(d=>`<option value="${d}" ${d===f?'selected':''}>${d} days</option>`).join('')}</select></label>
+    <div class="pdmsg" id="pdmsg" role="status" aria-live="polite"></div>
+   </div></div></div>`,()=>{
+  const msg=t=>$('#pdmsg').innerHTML=t;
+  const add=sub=>{const e=tryAdd(sub?p.id+'~s':String(p.id));
+   msg(e?esc(e):`Added to cart (${inCart(p.id)} in cart). <button class="lnk" id="pdview">View cart</button>`);
+   const v=$('#pdview');if(v)v.onclick=()=>{hide();$('#drawer').classList.add('on')}};
+  $('#pdx').onclick=hide;$('#pdadd').onclick=()=>add(false);$('#pdsub').onclick=()=>add(true);
+  $('#pdfreq').onchange=e=>{mem.freq[p.id]=+e.target.value;store.set('bb_freq',mem.freq);renderCart()};
+  $('#pdadd').focus()},'wide')}
 $('#cartBtn').onclick=$('#dcart').onclick=()=>$('#drawer').classList.add('on');
 $('#closeCart').onclick=()=>$('#drawer').classList.remove('on');
-$('#checkout').onclick=()=>{if(!Object.keys(mem.cart).length)return info('Your cart is empty.');
- if(!mem.session){$('#drawer').classList.remove('on');go('login');return info('Log in to check out.')}
- mem.cart={};saveCart();$('#drawer').classList.remove('on');success('Order placed successfully')};
+$('#checkout').onclick=()=>{if(!Object.keys(mem.cart).length)return info('Your cart is empty.');$('#drawer').classList.remove('on');go('checkout')};
 $('#cat').innerHTML='<option value="">All categories</option>'+CATEGORIES.map(c=>`<option>${c}</option>`).join('');
 $('#q').oninput=$('#sort').onchange=$('#cat').onchange=renderProducts;
+
+/* Checkout */
+const X=[
+ {id:'xn',test:v=>v.length<2?'Enter your full name.':!/^\p{L}[\p{L} .'-]+$/u.test(v)?'Use letters, spaces, . \' and - only.':''},
+ {id:'xp',test:v=>!/^(\+?63|0)9\d{9}$/.test(v.replace(/[\s-]/g,''))?'Enter a mobile number like 0917 123 4567.':''},
+ {id:'xs',test:v=>v.length<5?'Enter your house or unit number and street.':''},
+ {id:'xc',test:v=>v.length<2?'Enter your city or municipality.':''},
+ {id:'xv',test:v=>!/^\p{L}[\p{L} .'-]+$/u.test(v)?'Enter your province.':''},
+ {id:'xz',test:v=>!/^\d{4}$/.test(v)?'Postal code must be 4 digits.':''}];
+function checkField(f){const el=$('#'+f.id),m=f.test(el.value.trim());$('#'+f.id+'-e').textContent=m;el.setAttribute('aria-invalid',m?'true':'false');return m}
+X.forEach(f=>{$('#'+f.id).addEventListener('blur',()=>{if($('#'+f.id).value||$('#'+f.id+'-e').textContent)checkField(f)});$('#'+f.id).addEventListener('input',()=>{if($('#'+f.id).getAttribute('aria-invalid')==='true')checkField(f)})});
+function prefillCheckout(){const a=store.get('bb_addr',{})||{};X.forEach(f=>{const el=$('#'+f.id);if(!el.value)el.value=a[f.id]||(f.id==='xn'&&mem.session?mem.session.name:'')})}
+function renderCheckout(){let t=0,save=0;
+ const rows=cartLines().map(l=>{t+=l.q*l.pr;if(l.sub)save+=l.q*(l.p.price-l.pr);
+  return `<div class="xl"><span>${esc(l.p.name)} × ${l.q}${l.sub?` <em class="subtag">Subscribe &amp; save</em><br><small>every ${mem.freq[l.id]||30} days</small>`:''}</span><b>${money(l.q*l.pr)}</b></div>`}).join('');
+ $('#xsum').innerHTML=rows+(save>0.001?`<div class="xl xsave"><span>You save</span><b>${money(save)}</b></div>`:'')+`<div class="xtot"><span>Total</span><b>${money(t)}</b></div>`}
+$('#xedit').onclick=()=>$('#drawer').classList.add('on');
+$('#xf').addEventListener('submit',e=>{e.preventDefault();
+ const bad=X.filter(checkField);if(bad.length)return $('#'+bad[0].id).focus();
+ if(!Object.keys(mem.cart).length)return info('Your cart is empty.');
+ const a=Object.fromEntries(X.map(f=>[f.id,$('#'+f.id).value.trim()]));store.set('bb_addr',a);
+ const ref='BB-'+Date.now().toString(36).toUpperCase();
+ placing=true;mem.cart={};saveCart();placing=false;e.target.reset();go('products');
+ show(`<h3>Order placed successfully</h3><p>Order ${ref}<br>Delivering to ${esc(a.xn)}, ${esc(a.xs)}, ${esc(a.xc)}, ${esc(a.xv)} ${esc(a.xz)}.</p><button class="ok" id="okb">OK</button>`,()=>$('#okb').onclick=hide)});
 
 /* Dashboard */
 const data={7:{products:[14210,'+48'],orders:[9820,'+71'],views:[33140,'+312'],cust:'48k',f:'3K+'},30:{products:[60455,'+203'],orders:[43965,'+302'],views:[148455,'+1,265'],cust:'105k',f:'15K+'},90:{products:[171200,'+640'],orders:[120380,'+910'],views:[402900,'+3,980'],cust:'260k',f:'41K+'}};
@@ -104,8 +161,9 @@ $('#addP').onclick=()=>show(`<h3>Add product</h3><input id="np" placeholder="Pro
   products.push({id:Date.now(),name:n,category:$('#ncat').value,desc:$('#nds').value.trim(),price:pr,old:pr,stock:st,t:['pump','jar','spray','tube'][products.length%4]});store.set('bb_products_v3',products);hide();renderDash();success('Product added')}});
 
 /* Global clicks */
-document.addEventListener('click',e=>{const t=e.target.closest('[data-add],[data-inc],[data-dec],[data-go]');if(!t)return;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-add],[data-inc],[data-dec],[data-go],[data-view]');if(!t)return;
  if(t.dataset.add){addCart(t.dataset.add);t.textContent='Added ✓';setTimeout(()=>t.textContent='Add to cart',900)}
+ else if(t.dataset.view)openDetails(t.dataset.view);
  else if(t.dataset.inc)addCart(t.dataset.inc);
  else if(t.dataset.dec){const id=t.dataset.dec;if(--mem.cart[id]<=0)delete mem.cart[id];saveCart()}
  else if(t.dataset.go)go(t.dataset.go)});

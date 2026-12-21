@@ -92,6 +92,22 @@
   <div class="rp" id="rp"></div>
  </div></section>
 
+<section class="view" id="v-checkout">
+ <h1>Checkout</h1>
+ <div class="xgrid">
+  <form class="card xcard" id="xf" novalidate><h2>Delivery address</h2>
+   <div class="fld"><label for="xn">Full name</label><input id="xn" autocomplete="name" aria-describedby="xn-e"><div class="err" id="xn-e"></div></div>
+   <div class="fld"><label for="xp">Mobile number</label><input id="xp" type="tel" inputmode="tel" autocomplete="tel" placeholder="0917 123 4567" aria-describedby="xp-e"><div class="err" id="xp-e"></div></div>
+   <div class="fld"><label for="xs">Street address</label><input id="xs" autocomplete="address-line1" placeholder="House/unit no., street, barangay" aria-describedby="xs-e"><div class="err" id="xs-e"></div></div>
+   <div class="xrow">
+    <div class="fld"><label for="xc">City</label><input id="xc" autocomplete="address-level2" aria-describedby="xc-e"><div class="err" id="xc-e"></div></div>
+    <div class="fld"><label for="xv">Province</label><input id="xv" autocomplete="address-level1" aria-describedby="xv-e"><div class="err" id="xv-e"></div></div>
+   </div>
+   <div class="fld"><label for="xz">Postal code</label><input id="xz" inputmode="numeric" maxlength="4" autocomplete="postal-code" aria-describedby="xz-e"><div class="err" id="xz-e"></div></div>
+   <button class="go" type="submit">Place order</button><small><a href="#products">← Back to products</a></small></form>
+  <aside class="card xsumcard" aria-label="Order summary"><h2>Order summary</h2><div id="xsum"></div><button type="button" class="lnk" id="xedit">Edit cart</button></aside>
+ </div></section>
+
 <aside class="drawer" id="drawer" aria-label="Cart"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Your cart</h2><button class="mini" id="closeCart">Close</button></div>
  <div id="citems" style="flex:1;overflow:auto"></div><div style="font:800 20px 'Playfair Display',serif;margin:10px 0">Total: <span id="ctot">$0.00</span></div><button class="cta" style="width:100%;margin:0;font-size:20px" id="checkout">Checkout</button></aside>
 

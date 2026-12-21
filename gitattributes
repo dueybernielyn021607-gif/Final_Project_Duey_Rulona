@@ -1,0 +1,4 @@
+# make sure GitHub counts these files in the language bar
+*.css linguist-detectable=true linguist-generated=false
+*.js linguist-detectable=true linguist-generated=false
+*.html linguist-detectable=true
