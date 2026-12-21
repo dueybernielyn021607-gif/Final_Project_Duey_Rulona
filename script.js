@@ -261,7 +261,8 @@ const STEP_HOURS={Standard:[0,8,24,64,72],Express:[0,3,8,20,24],'Store pickup':[
 const stepsFor=o=>(o.delivery||{}).method==='Store pickup'?['Placed','Packed','Ready for pickup']:STEPS;
 function bizHours(iso){let t=new Date(iso).getTime(),h=0;const now=Date.now();
  while(t+36e5<=now&&h<200){t+=36e5;const d=new Date(t),w=d.getDay();if(w!==0&&w!==6&&!HOLIDAYS.includes((d.getMonth()+1)+'-'+d.getDate()))h++}return h}
-function stepIndex(o){const need=STEP_HOURS[(o.delivery||{}).method]||STEP_HOURS.Standard,h=bizHours(o.placedAt)||0;return need.filter(n=>h>=n).length-1}
+function stepIndex(o){const set=stepsFor(o).indexOf(o.setStatus);if(set>=0)return set;
+ const need=STEP_HOURS[(o.delivery||{}).method]||STEP_HOURS.Standard,h=bizHours(o.placedAt)||0;return need.filter(n=>h>=n).length-1}
 const orderStatus=o=>stepsFor(o)[stepIndex(o)];
 let trackRef='';
 function showTrack(){const ref=$('#tn').value.trim().toUpperCase(),box=$('#tres'),er=$('#terr');
@@ -283,7 +284,12 @@ function countUp(el,to){const t0=performance.now();(function f(t){const k=Math.m
 function renderDash(){$('#uname').textContent=mem.session?mem.session.name:'';const d=data[$('#range').value];
  $$('[data-k]').forEach(el=>{countUp(el,d[el.dataset.k][0]);$(`[data-d="${el.dataset.k}"]`).textContent=d[el.dataset.k][1]});
  $('#ctotal').textContent=d.cust;$('#fcount').textContent=d.f;$$('.bar i').forEach(b=>{b.textContent=d.cust;b.style.width='0';requestAnimationFrame(()=>requestAnimationFrame(()=>b.style.width=b.dataset.w+'%'))});
- $('#rp').innerHTML=products.slice(-4).map(cardHtml).join('')}
+ $('#rp').innerHTML=products.slice(-4).map(cardHtml).join('');renderOrderTable()}
+function renderOrderTable(){const all=getOrders().filter(Boolean);
+ $('#aord').innerHTML=all.length?all.map(o=>{const ref=esc(String(o.ref||'')),now=orderStatus(o),c=o.contact||{};
+  return `<tr><td>${ref}</td><td>${esc(String(c.name||''))}<br><small>${esc(String(o.customer||''))}</small></td><td>${esc(fmtDT(o.placedAt))}</td><td>${money(num(o.total))}</td><td><select data-ref="${ref}" aria-label="Status of order ${ref}">${stepsFor(o).map(s=>`<option ${s===now?'selected':''}>${s}</option>`).join('')}</select></td></tr>`}).join(''):'<tr><td colspan="5">No orders yet. Orders placed at checkout show up here.</td></tr>'}
+$('#aord').addEventListener('change',e=>{const all=getOrders(),o=all.find(x=>x&&String(x.ref)===e.target.dataset.ref);if(!o)return;
+ o.setStatus=e.target.value;store.set('bb_orders',all)});
 $('#range').onchange=renderDash;
 $('#dtheme').onclick=()=>{const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=dark?'light':'dark'};
 $('#addP').onclick=()=>show(`<h3>Add product</h3><input id="np" placeholder="Product name"><input id="npr" type="number" min="0" step="0.01" placeholder="Price"><input id="nst" type="number" min="0" step="1" placeholder="Stock quantity"><select id="ncat" style="width:100%;padding:8px;border-radius:16px;margin:8px 0">${CATEGORIES.map(c=>`<option>${c}</option>`).join("")}</select><input id="nds" placeholder="Short description"><div class="err" id="nerr" style="color:#b3261e;font:13px system-ui"></div><button class="ok" id="nsave">Save</button>`,()=>{

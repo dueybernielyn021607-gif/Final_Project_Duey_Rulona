@@ -1453,3 +1453,9 @@ h1 {
 .tsteps li.now { font-weight: 700; }
 .tsteps li.now::before { border-width: 7px; }
 .ocard .mini { margin-top: 4px; }
+
+/* dashboard orders table */
+.otable { overflow-x: auto; }
+.otable table { width: 100%; min-width: 560px; border-collapse: collapse; font: 14px system-ui,sans-serif; }
+.otable th, .otable td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #fff3; }
+.otable select { background: #e5e0e0; color: #2a1410; border: 0; border-radius: 14px; padding: 6px 10px; font: inherit; cursor: pointer; }
